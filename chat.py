@@ -8,7 +8,7 @@ from app.config import (
 )
 from app.llm.base import BaseLLM, LLMError
 from app.llm.ollama_client import OllamaLLM
-from app.prompts import build_system_prompt
+from app.prompts import build_system_prompt, START_MESSAGE
 
 
 def stream_reply(llm: BaseLLM, messages: list[dict]) -> str:
@@ -31,6 +31,15 @@ def main() -> None:
         {"role": "system", "content": build_system_prompt(language, level, explain_language)}
     ]
     print("\nTutor is ready. Type /exit to quit.\n")
+
+    messages.append({"role": "user", "content": START_MESSAGE})
+    print("Tutor: ", end="", flush=True)
+    try:
+        reply = stream_reply(llm, messages)
+    except LLMError as e:
+        print(f"\n{e}")
+        return
+    messages.append({"role": "assistant", "content": reply})
 
     while True:
         try:
