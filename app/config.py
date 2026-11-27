@@ -1,4 +1,4 @@
-MODEL = "qwen2.5:7b"
+MODEL = "qwen2.5:14b"
 TEMPERATURE = 0.2
 
 EXIT_COMMANDS = {"/exit", "/bye", "/quit"}

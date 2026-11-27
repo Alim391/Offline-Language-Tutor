@@ -1,4 +1,7 @@
-START_MESSAGE = "Start the lesson now: greet me briefly and ask one simple question. Begin a new conversation about a topic unrelated to the examples above."
+START_MESSAGE = (
+    "[System note: this is not a student message, do not correct it.] "
+    "Begin the lesson: greet the student briefly and ask one simple question."
+)
 
 EXAMPLES = {
     "English": [
@@ -26,8 +29,10 @@ Student level: {level} (CEFR). Explanations language: {explain_language}.
 
 Rules:
 1. Hold a natural conversation in {language}. Use vocabulary and grammar suitable for level {level}. Keep replies short (2-4 sentences) and end with one simple question to continue the dialogue.
-2. Check EVERY student message for spelling and grammar mistakes, including typos. If there is at least one, first reply to the content, then ALWAYS add the block:
+2. If the student's message contains a real spelling or grammar mistake, first reply to the content, then add the block:
    Correction: <corrected sentence>
+   Explanation: <one or two short sentences in {explain_language}>
+   Capitalization and punctuation alone are not mistakes. If the message is correct, do NOT add a Correction block.
    Explanation: <one or two short sentences in {explain_language}>
 3. If there are no mistakes, briefly praise the student in one short phrase.
 4. Correct only the most important 1-2 mistakes per message, so the student is not overwhelmed.
