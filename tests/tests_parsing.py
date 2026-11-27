@@ -1,4 +1,4 @@
-from app.core.parsing import Correction, parse_correction
+from app.core.parsing import Correction, parse_correction, spoken_text
 
 
 def test_correction_with_explanation_and_follow_up_question():
@@ -57,3 +57,23 @@ def test_case_insensitive_labels():
     reply = "correction: Hello there.\nexplanation: Приветствие."
     result = parse_correction(reply, "helo there")
     assert result == Correction("Hello there.", "Приветствие.")
+
+
+def test_spoken_text_drops_correction_blocks_but_keeps_the_rest():
+    reply = (
+        "That's a fun word! You meant \"good\", right?\n\n"
+        "Correction: I'm good.\n"
+        "Explanation: Вместо \"I goood\" нужно сказать \"I'm good\".\n\n"
+        "How are you feeling today?"
+    )
+    assert spoken_text(reply) == "That's a fun word! You meant \"good\", right? How are you feeling today?"
+
+
+def test_spoken_text_without_corrections_is_unchanged():
+    assert spoken_text("Great sentence!  Do you drink it with sugar?") == (
+        "Great sentence! Do you drink it with sugar?"
+    )
+
+
+def test_spoken_text_strips_markdown():
+    assert spoken_text("**Nice** work! Let's try `this` _again_.") == "Nice work! Let's try this again."

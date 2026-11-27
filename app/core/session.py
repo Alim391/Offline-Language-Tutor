@@ -29,6 +29,7 @@ class TutorSession:
         ]
         self.messages += EXAMPLES.get(language, [])
         self.last_correction: Correction | None = None
+        self.last_reply = ""
 
     def start(self) -> Iterator[str]:
         """The tutor speaks first. The service message is not saved to the database."""
@@ -53,6 +54,7 @@ class TutorSession:
             raise
 
         reply = "".join(parts)
+        self.last_reply = reply
         self.messages.append({"role": "assistant", "content": reply})
 
         if student_text is not None:

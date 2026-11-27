@@ -55,3 +55,21 @@ def parse_correction(reply: str, original: str) -> Correction | None:
         explanation = _clean(exp_match.group(1)) or None
 
     return Correction(corrected=corrected, explanation=explanation)
+
+
+# For the voice: everything the tutor says except the Correction/Explanation blocks.
+_CORRECTION_LINE_RE = re.compile(
+    r"^[ \t]*\**Correction\**[ \t]*:.*$", re.IGNORECASE | re.MULTILINE
+)
+_EXPLANATION_BLOCK_RE = re.compile(
+    r"^[ \t]*\**Explanation\**[ \t]*:.*?(?=\n[ \t]*\n|\Z)",
+    re.IGNORECASE | re.MULTILINE | re.DOTALL,
+)
+
+
+def spoken_text(reply: str) -> str:
+    """The part of the reply that should be read aloud (no corrections, no markdown)."""
+    text = _EXPLANATION_BLOCK_RE.sub("", reply)
+    text = _CORRECTION_LINE_RE.sub("", text)
+    text = re.sub(r"[*_#`>]+", "", text)
+    return " ".join(text.split())

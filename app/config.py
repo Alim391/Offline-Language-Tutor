@@ -7,3 +7,10 @@ DEFAULT_LANGUAGE = "English"
 DEFAULT_LEVEL = "A2"
 DEFAULT_EXPLAIN_LANGUAGE = "Russian"
 DB_PATH = "data/tutor.db"
+
+SPEAK_REPLIES = True
+VOICES = {
+    "English": "Samantha",
+    "Spanish": "Mónica",
+    "Russian": "Milena",
+}

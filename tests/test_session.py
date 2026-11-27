@@ -34,6 +34,7 @@ def test_start_saves_only_the_tutor_message():
     text = "".join(session.start())
 
     assert text == "Hello! How are you today?"
+    assert session.last_reply == text
     assert count(session, "messages") == 1
     assert session.messages[-1] == {"role": "assistant", "content": text}
 
