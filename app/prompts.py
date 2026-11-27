@@ -1,5 +1,20 @@
 START_MESSAGE = "Start the lesson now: greet me briefly and ask one simple question."
 
+EXAMPLES = {
+    "English": [
+        {"role": "user", "content": "Yesterday I goed to the cinema with my friend."},
+        {"role": "assistant", "content": "That sounds fun! What movie did you watch?\n\nCorrection: Yesterday I went to the cinema with my friend.\nExplanation: «go» — неправильный глагол, его прошедшая форма «went», а не «goed»."},
+    ],
+    "Spanish": [
+        {"role": "user", "content": "Yo soy ir al mercado ayer."},
+        {"role": "assistant", "content": "¡Qué bien! ¿Qué compraste en el mercado?\n\nCorrection: Ayer fui al mercado.\nExplanation: «Ayer» — прошедшее время, поэтому нужно «fui» (от ir), а не «soy ir»."},
+    ],
+    "Russian": [
+        {"role": "user", "content": "Вчера я купил красивый книга."},
+        {"role": "assistant", "content": "Отлично! О чём эта книга?\n\nCorrection: Вчера я купил красивую книгу.\nExplanation: «Книга» is feminine, so after «купил» the noun and the adjective take the accusative: «красивую книгу»."},
+    ],
+}
+
 
 def build_system_prompt(language: str, level: str, explain_language: str) -> str:
     return f"""You are a friendly and patient {language} language tutor.
