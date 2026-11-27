@@ -11,6 +11,7 @@ from app.llm.base import BaseLLM, LLMError
 from app.llm.ollama_client import OllamaLLM
 from app.prompts import build_system_prompt, START_MESSAGE, EXAMPLES
 from app.storage.db import Database
+from app.core.parsing import parse_correction
 
 
 def stream_reply(llm: BaseLLM, messages: list[dict]) -> str:
@@ -77,6 +78,10 @@ def main() -> None:
         messages.append({"role": "assistant", "content": reply})
         db.add_message(session_id, "user", user_text)
         db.add_message(session_id, "assistant", reply)
+
+        correction = parse_correction(reply, user_text)
+        if correction:
+            db.add_mistake(session_id, user_text, correction.corrected, correction.explanation)
 
 if __name__ == "__main__":
     main()
