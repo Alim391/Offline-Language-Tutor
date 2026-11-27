@@ -8,7 +8,7 @@ from app.config import (
 )
 from app.llm.base import BaseLLM, LLMError
 from app.llm.ollama_client import OllamaLLM
-from app.prompts import build_system_prompt, START_MESSAGE
+from app.prompts import build_system_prompt, START_MESSAGE, EXAMPLES
 
 
 def stream_reply(llm: BaseLLM, messages: list[dict]) -> str:
@@ -22,17 +22,18 @@ def stream_reply(llm: BaseLLM, messages: list[dict]) -> str:
 
 
 def main() -> None:
-    language = input("Language to learn (e.g. Spanish): ").strip() or DEFAULT_LANGUAGE
+    language = input("Language to learn (e.g. Spanish): ").strip().capitalize() or DEFAULT_LANGUAGE
     level = input("Your level (A1-C2): ").strip() or DEFAULT_LEVEL
     explain_language = input("Explanations language: ").strip() or DEFAULT_EXPLAIN_LANGUAGE
 
     llm = OllamaLLM(MODEL, TEMPERATURE)
     messages = [
         {"role": "system", "content": build_system_prompt(language, level, explain_language)}
-    ]
+        ]
+    messages += EXAMPLES.get(language, [])
+    messages.append({"role": "user", "content": START_MESSAGE})
     print("\nTutor is ready. Type /exit to quit.\n")
 
-    messages.append({"role": "user", "content": START_MESSAGE})
     print("Tutor: ", end="", flush=True)
     try:
         reply = stream_reply(llm, messages)
