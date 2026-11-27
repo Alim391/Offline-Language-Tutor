@@ -1,8 +1,9 @@
 MODEL = "qwen2.5:7b"
-TEMPERATURE = 0.3
+TEMPERATURE = 0.2
 
 EXIT_COMMANDS = {"/exit", "/bye", "/quit"}
 
 DEFAULT_LANGUAGE = "English"
 DEFAULT_LEVEL = "A2"
 DEFAULT_EXPLAIN_LANGUAGE = "Russian"
+DB_PATH = "data/tutor.db"

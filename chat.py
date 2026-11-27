@@ -5,10 +5,12 @@ from app.config import (
     DEFAULT_LANGUAGE,
     DEFAULT_LEVEL,
     DEFAULT_EXPLAIN_LANGUAGE,
+    DB_PATH
 )
 from app.llm.base import BaseLLM, LLMError
 from app.llm.ollama_client import OllamaLLM
 from app.prompts import build_system_prompt, START_MESSAGE, EXAMPLES
+from app.storage.db import Database
 
 
 def stream_reply(llm: BaseLLM, messages: list[dict]) -> str:
@@ -27,6 +29,8 @@ def main() -> None:
     explain_language = input("Explanations language: ").strip() or DEFAULT_EXPLAIN_LANGUAGE
 
     llm = OllamaLLM(MODEL, TEMPERATURE)
+    db = Database(DB_PATH)
+    session_id = db.create_session(language, level, explain_language)
     messages = [
         {"role": "system", "content": build_system_prompt(language, level, explain_language)}
         ]
@@ -42,6 +46,7 @@ def main() -> None:
         return
     messages.append({"role": "assistant", "content": reply})
 
+    db.add_message(session_id, "assistant", reply)
     while True:
         try:
             user_text = input("You: ").strip()
@@ -70,7 +75,8 @@ def main() -> None:
             continue
 
         messages.append({"role": "assistant", "content": reply})
-
+        db.add_message(session_id, "user", user_text)
+        db.add_message(session_id, "assistant", reply)
 
 if __name__ == "__main__":
     main()
