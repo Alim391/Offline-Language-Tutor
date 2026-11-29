@@ -14,3 +14,7 @@ VOICES = {
     "Spanish": "Mónica",
     "Russian": "Milena",
 }
+
+WHISPER_MODEL = "small"
+LANGUAGE_CODES = {"English": "en", "Spanish": "es", "Russian": "ru"}
+CONFIRM_TRANSCRIPT = True
