@@ -21,4 +21,13 @@ CONFIRM_TRANSCRIPT = True
 
 AUTO_LISTEN = True
 SILENCE_SECONDS = 1.2
-VOICE_EXIT_PHRASES = {"stop", "exit", "bye", "goodbye", "salir", "adiós", "adios", "стоп", "выход", "пока"}
+VOICE_EXIT_PHRASES = {"exit", "bye", "goodbye", "salir", "adiós", "adios", "стоп", "выход", "пока"}
+
+TTS_ENGINE = "piper"   # "piper" или "say"
+PIPER_VOICES = {
+    "English": "models/piper/en_US-lessac-medium.onnx",
+    "Spanish": "models/piper/es_ES-davefx-medium.onnx",
+    "Russian": "models/piper/ru_RU-irina-medium.onnx",
+}
+SPEAK_CORRECTION = True
+SPEAK_EXPLANATION = True
