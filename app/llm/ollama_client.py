@@ -6,9 +6,10 @@ from app.llm.base import BaseLLM, LLMError
 
 
 class OllamaLLM(BaseLLM):
-    def __init__(self, model: str, temperature: float = 0.3) -> None:
+    def __init__(self, model: str, temperature: float = 0.3, num_ctx: int = 8192) -> None:
         self.model = model
         self.temperature = temperature
+        self.num_ctx = num_ctx  # context window in tokens; the default of Ollama can be small
 
     def stream(self, messages: list[dict]) -> Iterator[str]:
         try:
@@ -16,7 +17,7 @@ class OllamaLLM(BaseLLM):
                 model=self.model,
                 messages=messages,
                 stream=True,
-                options={"temperature": self.temperature},
+                options={"temperature": self.temperature, "num_ctx": self.num_ctx},
             )
             for chunk in chunks:
                 yield chunk["message"]["content"]

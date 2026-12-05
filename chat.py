@@ -3,12 +3,15 @@ from app.config import (
     TEMPERATURE,
     EXIT_COMMANDS,
     DB_PATH,
+    NUM_CTX,
     DEFAULT_LANGUAGE,
     DEFAULT_LEVEL,
     DEFAULT_EXPLAIN_LANGUAGE,
     SPEAK_CORRECTION,
     SPEAK_EXPLANATION,
+    CORRECTION_INTROS,
 )
+from app.core.memory import format_history, prepare_memory
 from app.core.session import TutorSession
 from app.llm.base import LLMError
 from app.llm.ollama_client import OllamaLLM
@@ -24,15 +27,22 @@ def main() -> None:
         input("Explanations language: ").strip().capitalize() or DEFAULT_EXPLAIN_LANGUAGE
     )
 
-    session = TutorSession(
-        OllamaLLM(MODEL, TEMPERATURE), Database(DB_PATH), language, level, explain_language
-    )
+    db = Database(DB_PATH)
+    llm = OllamaLLM(MODEL, TEMPERATURE, NUM_CTX)
+    memory = prepare_memory(db, llm, language)
+    session = TutorSession(llm, db, language, level, explain_language, memory)
     tts = build_tts([language, explain_language])
     print(f"\nTutor is ready (model: {MODEL}). Type /exit to quit.\n")
 
     def say_stream(chunks):
         return speak_stream(
-            chunks, tts, language, explain_language, SPEAK_CORRECTION, SPEAK_EXPLANATION
+            chunks,
+            tts,
+            language,
+            explain_language,
+            SPEAK_CORRECTION,
+            SPEAK_EXPLANATION,
+            CORRECTION_INTROS,
         )
 
     print("Tutor: ", end="", flush=True)
@@ -54,6 +64,9 @@ def main() -> None:
         if user_text in EXIT_COMMANDS:
             print("Bye!")
             break
+        if user_text == "/history":
+            print(format_history(db))
+            continue
 
         print("Tutor: ", end="", flush=True)
         try:

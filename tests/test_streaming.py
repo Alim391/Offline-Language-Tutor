@@ -88,3 +88,41 @@ def test_voice_error_disables_tts(capsys):
 def test_no_tts_just_prints(capsys):
     assert speak_stream(["Hello!"], None, "English", "Russian") is None
     assert "Hello!" in capsys.readouterr().out
+
+
+CORRECTION_FIRST = (
+    "Correction: Ayer fui al mercado.\n"
+    "Explanation: «Ayer» — прошедшее время. Нужно «fui».\n\n"
+    "¡Qué bien! ¿Qué compraste?"
+)
+INTROS = {"Russian": "Правильно будет сказать:"}
+
+
+def test_correction_first_then_question_with_intro():
+    tts = FakeTTS()
+    chunks = [CORRECTION_FIRST[i:i + 4] for i in range(0, len(CORRECTION_FIRST), 4)]
+    speak_stream(chunks, tts, "Spanish", "Russian", correction_intros=INTROS)
+    assert tts.spoken == [
+        ("Russian", "Правильно будет сказать:"),
+        ("Spanish", "Ayer fui al mercado."),
+        ("Russian", "«Ayer» — прошедшее время."),
+        ("Russian", "Нужно «fui»."),
+        ("Spanish", "¡Qué bien!"),
+        ("Spanish", "¿Qué compraste?"),
+    ]
+
+
+def test_intro_only_once_per_block_and_not_without_correction():
+    tts = FakeTTS()
+    speak_stream(["Correction: One. Two.\nExplanation: Три."], tts, "English", "Russian",
+                 correction_intros=INTROS)
+    assert [t for _, t in tts.spoken].count("Правильно будет сказать:") == 1
+    tts2 = FakeTTS()
+    speak_stream(["Nice! Where do you live?"], tts2, "English", "Russian", correction_intros=INTROS)
+    assert all(t != "Правильно будет сказать:" for _, t in tts2.spoken)
+
+
+def test_unknown_explain_language_has_no_intro():
+    tts = FakeTTS()
+    speak_stream(["Correction: Hola.\nExplanation: x."], tts, "Spanish", "French", correction_intros=INTROS)
+    assert tts.spoken[0] == ("Spanish", "Hola.")

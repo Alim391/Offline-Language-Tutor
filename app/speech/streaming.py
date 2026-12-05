@@ -121,16 +121,23 @@ def speak_stream(
     explain_language: str,
     speak_correction: bool = True,
     speak_explanation: bool = True,
+    correction_intros: dict[str, str] | None = None,
 ) -> BaseTTS | None:
     """Print the reply as it arrives and speak it sentence by sentence.
+
+    Before the corrected sentence the tutor says a short intro in the explanation
+    language (for example "Правильно будет сказать:"), taken from correction_intros.
 
     Returns tts, or None if the voice stopped working (same as say_last_reply).
     """
     explain_language = explain_language.strip().capitalize()
     splitter = SentenceSplitter()
     speech = SpeechQueue(tts) if tts is not None else None
+    intro = (correction_intros or {}).get(explain_language)
+    last_part: str | None = None
 
     def enqueue(pairs: list[tuple[str, str]]) -> None:
+        nonlocal last_part
         if speech is None:
             return
         for part, sentence in pairs:
@@ -139,9 +146,12 @@ def speak_stream(
                     speech.say(sentence, explain_language)
             elif part == "correction":
                 if speak_correction:
+                    if last_part != "correction" and intro:
+                        speech.say(intro, explain_language)
                     speech.say(sentence, language)
             else:
                 speech.say(sentence, language)
+            last_part = part
 
     try:
         for text in chunks:

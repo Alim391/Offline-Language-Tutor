@@ -31,3 +31,11 @@ PIPER_VOICES = {
 }
 SPEAK_CORRECTION = True
 SPEAK_EXPLANATION = True
+
+CORRECTION_INTROS = {
+    "Russian": "Правильно будет сказать:",
+    "English": "Correctly, you should say:",
+    "Spanish": "Lo correcto es decir:",
+}
+
+NUM_CTX = 8192

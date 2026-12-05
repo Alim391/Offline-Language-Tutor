@@ -5,11 +5,13 @@ from app.config import (
     TEMPERATURE,
     EXIT_COMMANDS,
     DB_PATH,
+    NUM_CTX,
     DEFAULT_LANGUAGE,
     DEFAULT_LEVEL,
     DEFAULT_EXPLAIN_LANGUAGE,
     SPEAK_CORRECTION,
     SPEAK_EXPLANATION,
+    CORRECTION_INTROS,
     WHISPER_MODEL,
     LANGUAGE_CODES,
     CONFIRM_TRANSCRIPT,
@@ -17,6 +19,7 @@ from app.config import (
     SILENCE_SECONDS,
     VOICE_EXIT_PHRASES,
 )
+from app.core.memory import format_history, prepare_memory
 from app.core.session import TutorSession
 from app.llm.base import LLMError
 from app.llm.ollama_client import OllamaLLM
@@ -71,16 +74,23 @@ def main() -> None:
         print(e)
         return
 
-    session = TutorSession(
-        OllamaLLM(MODEL, TEMPERATURE), Database(DB_PATH), language, level, explain_language
-    )
+    db = Database(DB_PATH)
+    llm = OllamaLLM(MODEL, TEMPERATURE, NUM_CTX)
+    memory = prepare_memory(db, llm, language)
+    session = TutorSession(llm, db, language, level, explain_language, memory)
     recorder = Recorder()
     print("Loading the voices...")
     tts = build_tts([language, explain_language])
 
     def say_stream(chunks):
         return speak_stream(
-            chunks, tts, language, explain_language, SPEAK_CORRECTION, SPEAK_EXPLANATION
+            chunks,
+            tts,
+            language,
+            explain_language,
+            SPEAK_CORRECTION,
+            SPEAK_EXPLANATION,
+            CORRECTION_INTROS,
         )
 
     if AUTO_LISTEN:
@@ -122,6 +132,9 @@ def main() -> None:
                 if text in EXIT_COMMANDS:
                     print("Bye!")
                     break
+                if text == "/history":
+                    print(format_history(db))
+                    continue
                 if not text:
                     continue
 
@@ -141,6 +154,9 @@ def main() -> None:
             if typed in EXIT_COMMANDS:
                 print("Bye!")
                 break
+            if typed == "/history":
+                print(format_history(db))
+                continue
 
             if typed:
                 text = typed
