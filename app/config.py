@@ -18,3 +18,7 @@ VOICES = {
 WHISPER_MODEL = "small"
 LANGUAGE_CODES = {"English": "en", "Spanish": "es", "Russian": "ru"}
 CONFIRM_TRANSCRIPT = True
+
+AUTO_LISTEN = True
+SILENCE_SECONDS = 1.2
+VOICE_EXIT_PHRASES = {"stop", "exit", "bye", "goodbye", "salir", "adiós", "adios", "стоп", "выход", "пока"}

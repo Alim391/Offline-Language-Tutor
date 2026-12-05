@@ -17,7 +17,7 @@ def check_audio(audio: np.ndarray) -> None:
 
 
 class Recorder:
-    """Push-to-talk recording from the default microphone."""
+    """Recording from the default microphone: push-to-talk or hands-free."""
 
     def record_until_enter(self) -> np.ndarray:
         import sounddevice as sd  # imported here so the rest of the app works without it
@@ -36,5 +36,21 @@ class Recorder:
             raise STTError(f"Cannot open the microphone: {e}") from e
 
         audio = np.concatenate(chunks).flatten() if chunks else np.zeros(0, dtype="float32")
+        check_audio(audio)
+        return audio
+
+    def record_until_pause(self, silence_seconds: float = 1.2, on_state=None) -> np.ndarray:
+        """Hands-free: wait for speech, record it, stop after a pause. No key presses."""
+        import sounddevice as sd
+
+        from app.speech.auto_recorder import record_utterance
+
+        try:
+            audio = record_utterance(silence_seconds=silence_seconds, on_state=on_state)
+        except sd.PortAudioError as e:
+            raise STTError(f"Cannot open the microphone: {e}") from e
+
+        if audio is None:
+            audio = np.zeros(0, dtype="float32")
         check_audio(audio)
         return audio
