@@ -19,7 +19,9 @@ from app.config import (
     SILENCE_SECONDS,
     VOICE_EXIT_PHRASES,
 )
+from app.core.evaluator import BACKFILL_LIMIT, Evaluator, wait_for_ratings
 from app.core.memory import format_history, prepare_memory
+from app.core.progress import build_report
 from app.core.session import TutorSession
 from app.llm.base import LLMError
 from app.llm.ollama_client import OllamaLLM
@@ -77,7 +79,9 @@ def main() -> None:
     db = Database(DB_PATH)
     llm = OllamaLLM(MODEL, TEMPERATURE, NUM_CTX)
     memory = prepare_memory(db, llm, language)
-    session = TutorSession(llm, db, language, level, explain_language, memory)
+    evaluator = Evaluator(llm, DB_PATH)  # rates every answer quietly in the background
+    session = TutorSession(llm, db, language, level, explain_language, memory, evaluator=evaluator)
+    evaluator.backfill(db, language, BACKFILL_LIMIT)
     recorder = Recorder()
     print("Loading the voices...")
     tts = build_tts([language, explain_language])
@@ -135,6 +139,9 @@ def main() -> None:
                 if text == "/history":
                     print(format_history(db))
                     continue
+                if text == "/progress":
+                    print(build_report(db, language, level))
+                    continue
                 if not text:
                     continue
 
@@ -156,6 +163,9 @@ def main() -> None:
                 break
             if typed == "/history":
                 print(format_history(db))
+                continue
+            if typed == "/progress":
+                print(build_report(db, language, level))
                 continue
 
             if typed:
@@ -189,6 +199,8 @@ def main() -> None:
             print(f"\n{e}")
         except KeyboardInterrupt:
             print("\n(interrupted)")
+
+    wait_for_ratings(evaluator)
 
 
 if __name__ == "__main__":

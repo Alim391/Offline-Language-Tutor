@@ -27,6 +27,16 @@ CREATE TABLE IF NOT EXISTS mistakes (
     explanation TEXT,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS answer_ratings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL UNIQUE REFERENCES messages(id),
+    session_id INTEGER NOT NULL REFERENCES sessions(id),
+    level TEXT,
+    level_num INTEGER,
+    had_mistake INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -36,6 +46,7 @@ def _now() -> str:
 
 class Database:
     def __init__(self, path: str) -> None:
+        self.path = path
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(path)
         self.conn.execute("PRAGMA foreign_keys = ON")
@@ -58,13 +69,14 @@ class Database:
             )
         return cur.lastrowid
 
-    def add_message(self, session_id: int, role: str, content: str) -> None:
+    def add_message(self, session_id: int, role: str, content: str) -> int:
         with self.conn:
-            self.conn.execute(
+            cur = self.conn.execute(
                 "INSERT INTO messages (session_id, role, content, created_at) "
                 "VALUES (?, ?, ?, ?)",
                 (session_id, role, content, _now()),
             )
+        return cur.lastrowid
 
     def add_mistake(
         self, session_id: int, original: str, corrected: str, explanation: str | None = None
@@ -146,6 +158,55 @@ class Database:
             "GROUP BY s.id ORDER BY s.id DESC LIMIT ?",
             (limit,),
         ).fetchall()
+
+    # ---- level ratings of the student's answers -----------------------------------
+
+    def add_assessment(
+        self,
+        message_id: int,
+        session_id: int,
+        level: str | None,
+        level_num: int | None,
+        had_mistake: bool,
+    ) -> None:
+        """Store the rating of one answer. level None means "could not be rated"."""
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR IGNORE INTO answer_ratings "
+                "(message_id, session_id, level, level_num, had_mistake, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (message_id, session_id, level, level_num, int(had_mistake), _now()),
+            )
+
+    def unrated_student_messages(
+        self, language: str, limit: int
+    ) -> list[tuple[int, int, str, bool, str]]:
+        """Student messages without a rating, oldest first:
+        (message id, session id, text, had a correction, the tutor message before it)."""
+        rows = self.conn.execute(
+            "SELECT m.id, m.session_id, m.content, "
+            "EXISTS (SELECT 1 FROM mistakes x WHERE x.session_id = m.session_id "
+            "        AND x.original = m.content), "
+            "COALESCE((SELECT p.content FROM messages p WHERE p.session_id = m.session_id "
+            "          AND p.id < m.id AND p.role = 'assistant' ORDER BY p.id DESC LIMIT 1), '') "
+            "FROM messages m JOIN sessions s ON s.id = m.session_id "
+            "WHERE s.language = ? AND m.role = 'user' "
+            "AND NOT EXISTS (SELECT 1 FROM answer_ratings a WHERE a.message_id = m.id) "
+            "ORDER BY m.id LIMIT ?",
+            (language, limit),
+        ).fetchall()
+        return [(i, sid, text, bool(mistake), ctx) for i, sid, text, mistake, ctx in rows]
+
+    def rated_answers(self, language: str) -> list[tuple[int, str, int, bool]]:
+        """All rated answers in this language, oldest first:
+        (session id, session date, level 1..6, had a correction)."""
+        rows = self.conn.execute(
+            "SELECT a.session_id, s.started_at, a.level_num, a.had_mistake "
+            "FROM answer_ratings a JOIN sessions s ON s.id = a.session_id "
+            "WHERE s.language = ? AND a.level_num IS NOT NULL ORDER BY a.id",
+            (language,),
+        ).fetchall()
+        return [(sid, started[:10], num, bool(mistake)) for sid, started, num, mistake in rows]
 
     def close(self) -> None:
         self.conn.close()

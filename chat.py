@@ -11,7 +11,9 @@ from app.config import (
     SPEAK_EXPLANATION,
     CORRECTION_INTROS,
 )
+from app.core.evaluator import BACKFILL_LIMIT, Evaluator, wait_for_ratings
 from app.core.memory import format_history, prepare_memory
+from app.core.progress import build_report
 from app.core.session import TutorSession
 from app.llm.base import LLMError
 from app.llm.ollama_client import OllamaLLM
@@ -30,7 +32,9 @@ def main() -> None:
     db = Database(DB_PATH)
     llm = OllamaLLM(MODEL, TEMPERATURE, NUM_CTX)
     memory = prepare_memory(db, llm, language)
-    session = TutorSession(llm, db, language, level, explain_language, memory)
+    evaluator = Evaluator(llm, DB_PATH)  # rates every answer quietly in the background
+    session = TutorSession(llm, db, language, level, explain_language, memory, evaluator=evaluator)
+    evaluator.backfill(db, language, BACKFILL_LIMIT)
     tts = build_tts([language, explain_language])
     print(f"\nTutor is ready (model: {MODEL}). Type /exit to quit.\n")
 
@@ -67,6 +71,9 @@ def main() -> None:
         if user_text == "/history":
             print(format_history(db))
             continue
+        if user_text == "/progress":
+            print(build_report(db, language, level))
+            continue
 
         print("Tutor: ", end="", flush=True)
         try:
@@ -75,6 +82,8 @@ def main() -> None:
             print(f"\n{e}")
         except KeyboardInterrupt:
             print("\n(interrupted)")
+
+    wait_for_ratings(evaluator)
 
 
 if __name__ == "__main__":
