@@ -1,4 +1,6 @@
 from app.config import (
+    LLM_THINK,
+    STT_KEEP_MISTAKES,
     MODEL,
     TEMPERATURE,
     EXIT_COMMANDS,
@@ -28,21 +30,22 @@ from app.speech.faster_whisper_stt import FasterWhisperSTT
 from app.speech.factory import build_tts
 from app.speech.recorder import Recorder
 from app.speech.streaming import speak_stream
+from app.prompts import keep_mistakes_prompts
 from app.storage.db import Database
 from app.ui.console import ask_lesson_settings
 
 MAX_CONSECUTIVE_ERRORS = 3
 
 
-def listen(recorder: Recorder, stt: BaseSTT, language: str) -> str:
+def listen(recorder: Recorder, stt: BaseSTT, language: str, other: str | None = None) -> str:
     """Push-to-talk: record one phrase (Enter to stop) and return the recognized text."""
     print("Listening... speak, then press Enter.")
     audio = recorder.record_until_enter()
     print("Recognizing...")
-    return stt.transcribe(audio, language)
+    return stt.transcribe(audio, language, other)
 
 
-def listen_auto(recorder: Recorder, stt: BaseSTT, language: str) -> str:
+def listen_auto(recorder: Recorder, stt: BaseSTT, language: str, other: str | None = None) -> str:
     """Hands-free: wait for speech, stop after a pause, return the recognized text."""
 
     def show(state: str) -> None:
@@ -52,7 +55,7 @@ def listen_auto(recorder: Recorder, stt: BaseSTT, language: str) -> str:
             print("Recognizing...", flush=True)
 
     audio = recorder.record_until_pause(SILENCE_SECONDS, on_state=show)
-    return stt.transcribe(audio, language)
+    return stt.transcribe(audio, language, other)
 
 
 def main() -> None:
@@ -60,7 +63,9 @@ def main() -> None:
         DEFAULT_LANGUAGE, DEFAULT_LEVEL, DEFAULT_EXPLAIN_LANGUAGE
     )
 
-    stt = FasterWhisperSTT(WHISPER_MODEL, LANGUAGE_CODES)
+    stt = FasterWhisperSTT(
+        WHISPER_MODEL, LANGUAGE_CODES, keep_mistakes_prompts() if STT_KEEP_MISTAKES else None
+    )
     print(f"Loading the speech model '{WHISPER_MODEL}' (the first run downloads it)...")
     try:
         stt.load()
@@ -69,7 +74,7 @@ def main() -> None:
         return
 
     db = Database(DB_PATH)
-    llm = OllamaLLM(MODEL, TEMPERATURE, NUM_CTX)
+    llm = OllamaLLM(MODEL, TEMPERATURE, NUM_CTX, think=LLM_THINK)
     memory = prepare_memory(db, llm, language)
     evaluator = Evaluator(llm, DB_PATH)  # rates every answer quietly in the background
     session = TutorSession(llm, db, language, level, explain_language, memory, evaluator=evaluator)
@@ -107,7 +112,7 @@ def main() -> None:
         if AUTO_LISTEN:
             heard = False
             try:
-                text = listen_auto(recorder, stt, language)
+                text = listen_auto(recorder, stt, language, explain_language)
                 heard = True
                 errors = 0
             except STTError as e:
@@ -164,7 +169,7 @@ def main() -> None:
                 text = typed
             else:
                 try:
-                    text = listen(recorder, stt, language)
+                    text = listen(recorder, stt, language, explain_language)
                 except STTError as e:
                     print(e)
                     continue

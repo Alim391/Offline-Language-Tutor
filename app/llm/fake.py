@@ -14,7 +14,7 @@ REPLIES = [
     "Correction: Yesterday I went to the park.\n"
     "Explanation: «Yesterday» — прошедшее время, поэтому нужно «went», а не «go».\n\n"
     "Sounds lovely! Who did you go with?",
-    "That's great. Do you often spend time outside?",
+    "That's great. Do you often spend time outside?\n\nNew word: outside — на улице",
     "Correction: I like walking in the evening.\n"
     "Explanation: После «like» глагол обычно идёт с -ing или с «to».\n\n"
     "Me too! Where do you usually walk?",
@@ -30,6 +30,9 @@ class FakeTutorLLM(BaseLLM):
         system = messages[0]["content"] if messages else ""
         if "examiner" in system:
             yield "B1"
+            return
+        if "bilingual dictionary" in system:
+            yield "перевод"
             return
         if "private notes" in system:
             yield "Talked about the weekend and walks in the park."

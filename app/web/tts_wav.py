@@ -2,9 +2,17 @@
 import io
 import wave
 
-import numpy as np
+from app.speech.piper_tts import PiperTTS, _level
 
-from app.speech.piper_tts import PiperTTS
+
+def wav_bytes(audio, rate: int) -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes(audio.tobytes())
+    return buffer.getvalue()
 
 
 class PiperWav(PiperTTS):
@@ -13,18 +21,12 @@ class PiperWav(PiperTTS):
 
         Raises TTSError if the voice exists but cannot be loaded.
         """
-        path = self._model_path(language)
-        if path is None:
+        if self._model_path(language) is None:
             return None
-        voice = self._load(language, path)
-        chunks = list(voice.synthesize(text))
-        if not chunks:
-            return None
-        audio = np.concatenate([c.audio_int16_array for c in chunks])
-        buffer = io.BytesIO()
-        with wave.open(buffer, "wb") as wav:
-            wav.setnchannels(1)
-            wav.setsampwidth(2)
-            wav.setframerate(chunks[0].sample_rate)
-            wav.writeframes(audio.tobytes())
-        return buffer.getvalue()
+        audio, rate = self.synth(text, language)
+        return wav_bytes(_level(audio), rate) if audio.size else None
+
+    def synth_mixed_wav(self, pieces: list[tuple[str, str]]) -> bytes | None:
+        """One WAV for a sentence made of pieces in two languages (see synth_mixed)."""
+        audio, rate = self.synth_mixed(pieces)
+        return wav_bytes(audio, rate) if audio.size else None

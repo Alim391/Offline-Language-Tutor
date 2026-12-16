@@ -122,12 +122,20 @@ def build_memory_block(db: Database, language: str) -> str:
     return "\n".join(parts)
 
 
+def lesson_memory(db: Database, language: str) -> str:
+    """Everything the tutor should know at the start: past lessons and words to review."""
+    from app.core.vocabulary import words_block
+
+    parts = [build_memory_block(db, language), words_block(db, language)]
+    return "\n\n".join(p for p in parts if p)
+
+
 def prepare_memory(
     db: Database, llm: BaseLLM, language: str, on_progress: Callable[[str], None] | None = print
 ) -> str:
     """Summarize what is pending, then build the block for the system prompt."""
     summarize_pending(db, llm, language, on_progress)
-    return build_memory_block(db, language)
+    return lesson_memory(db, language)
 
 
 def format_history(db: Database, limit: int = 10) -> str:

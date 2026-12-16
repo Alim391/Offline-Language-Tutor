@@ -74,6 +74,13 @@ class Evaluator:
         # live answers (priority 0) go before old ones (priority 1)
         self._queue.put((1 if backfill else 0, next(self._counter), job))
 
+    def submit_task(self, task) -> None:
+        """Run task(db) in the background, after the ratings, and only while the tutor
+        is not generating (used for the notes about earlier lessons)."""
+        with self._cond:
+            self._pending += 1
+        self._queue.put((2, next(self._counter), task))
+
     def backfill(self, db: Database, language: str, limit: int = BACKFILL_LIMIT) -> int:
         """Queue old answers that were never rated (older lessons, interrupted runs)."""
         rows = db.unrated_student_messages(language, limit)
@@ -116,7 +123,10 @@ class Evaluator:
             _priority, _n, job = self._queue.get()
             self._may_run.wait()
             try:
-                self._rate(db, job)
+                if callable(job):
+                    job(db)
+                else:
+                    self._rate(db, job)
             except Exception:
                 pass  # left unrated, tried again at the next start
             finally:

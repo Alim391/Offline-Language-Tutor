@@ -20,6 +20,13 @@ class BaseTTS(ABC):
         """False if there is no voice at all for this language (text is shown only)."""
         return True
 
+    def speak_mixed(self, pieces: list[tuple[str, str]]) -> None:
+        """Say a sentence made of pieces in different languages: [(text, language), ...].
+        Engines that can should join the pieces into one sound without gaps."""
+        for text, language in pieces:
+            if self.can_speak(language):
+                self.speak(text, language)
+
 
 class STTError(Exception):
     """Speech input failed (no microphone, no sound, model problem, ...)."""
@@ -29,5 +36,6 @@ class BaseSTT(ABC):
     """Common interface for any speech-to-text engine: faster-whisper, whisper.cpp, ..."""
 
     @abstractmethod
-    def transcribe(self, audio: "np.ndarray", language: str) -> str:
-        """Turn mono float32 audio (16 kHz) into text. `language` is e.g. "Spanish"."""
+    def transcribe(self, audio: "np.ndarray", language: str, other_language: str | None = None) -> str:
+        """Turn mono float32 audio (16 kHz) into text. `language` is e.g. "Spanish";
+        `other_language` is the second language the student may use (explanations)."""
