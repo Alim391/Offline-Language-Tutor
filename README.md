@@ -6,10 +6,21 @@ I made it because I wanted to practice speaking every day without paying for a s
 
 ## What it does
 
-- Holds a simple conversation in the language you are learning, at the CEFR level you pick (A1 to C2). Languages: English, Russian, Spanish, French, Persian (Farsi), Tajik, Arabic and Uzbek
+- Holds a simple conversation in the language you are learning, at the CEFR level you pick (A1 to C2). Languages: the ten most spoken in the world: English, Mandarin Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian and Indonesian
 - When you make a real grammar or spelling mistake, it starts the reply with a correction and a short explanation in the language you choose, then continues the conversation
 - Remembers past lessons. At startup it summarizes previous sessions with the local model and adds the notes, recent mistakes and the end of the last lesson to the prompt, so it can pick up where you stopped
 - Quietly rates every answer on the CEFR scale in the background and shows progress over time (average level of the first answers vs the latest ones, and how the share of answers with mistakes changed). You can also just ask "what's my level?" in the chat
+- Keeps a dictionary for review: words from corrections, new words the tutor introduces ("New word: ..."), and any word you select in the chat. Words that are due come back into the next conversation; using a word correctly a few times marks it as learned
+- In explanations, words of the studied language are read by that language's voice, joined with the explanation voice into one even sound, so "нужно «went»" sounds right
+- Shows progress as charts: average level and share of answers with mistakes per lesson, and the dictionary
+- The first lesson after starting the computer shows each loading step with a percentage; the model starts loading as soon as the app opens
+- Questions in your own language ("what does *home* mean?") are answered, never corrected; speech is recognised only in the two languages of the lesson
+- Say or type "add this to my dictionary" ("добавь в словарь", "把这个词加到词典里"...) and the word you just asked about is saved at once
+- Every dictionary word gets a translation into the explanation language, in the background
+- Delete a lesson or a single message, clear the history, or let it clean itself up; progress and the dictionary are never deleted. "Start with a clean slate" and a lesson memory indicator; older parts of a long lesson are summarised instead of being dropped
+- Voice speed from 0.5× to 2× (Piper changes the tempo, not the pitch)
+- Interface in the same ten languages, chosen at the first start (Arabic is right to left)
+- An About panel with updates from GitHub: automatic, notify only, or off. An update is downloaded first and installed by the launcher at the next start; lessons, models and settings are kept
 - Saves everything to a local SQLite database
 
 ## Install in one command
@@ -66,7 +77,7 @@ Python, Ollama (qwen2.5), faster-whisper, Piper TTS (macOS `say` as a fallback),
    python -m app.setup_assets --skip-llm
    ```
 
-   The voices go to `models/piper/` (the list is `LANGUAGES` in `app/config.py`). There is no Piper voice for Tajik, so Tajik lessons are text only. If a voice is missing, the terminal versions fall back to macOS `say` and the web page to the browser's own voice.
+   The voices go to `models/piper/` (the list is `LANGUAGES` in `app/config.py`). All ten languages have a Piper voice. If a voice is missing, the terminal versions fall back to macOS `say` and the web page to the browser's own voice.
 
 The Whisper model (`small` by default) is downloaded automatically on the first run of the voice mode.
 
@@ -101,9 +112,11 @@ app/
   llm/       Ollama client and a canned tutor for testing
   speech/    recording, Whisper, Piper and macOS say, sentence-by-sentence speaking
   storage/   SQLite
-  web/       FastAPI server and the page
+  web/       FastAPI server, the page and its texts in ten languages (static/i18n/)
   prompts.py system prompt and examples for the model
-  launcher.py      what the shortcut runs
+  launcher.py      what the shortcut runs (also installs a downloaded update)
+  updater.py       checks for and downloads updates
+  app_settings.py  settings changed from the page (cleanup, updates)
   setup_assets.py  downloads the model, voices and Whisper
 assets/      app icons
 install.sh   installer for macOS and Linux
@@ -112,6 +125,10 @@ chat.py      text mode
 voice.py     voice mode
 tests/
 ```
+
+## Releasing an update
+
+Change the number in `VERSION`, add a section on top of `CHANGELOG.md` and push to `main`. Installed apps that check for updates will offer it.
 
 ## Tests
 
@@ -122,7 +139,7 @@ pytest
 ## Notes
 
 - Tested on macOS. The `say` fallback only works on a Mac, on other systems you need the Piper voices.
-- Tajik and Uzbek are weak spots of both qwen2.5 and Whisper `small`: replies and recognition are noticeably worse than for English, Spanish or Russian.
+- For languages other than English, Gemma 4 (`gemma4:12b` in `settings.local.json`) gives noticeably better replies than qwen2.5. Its silent "thinking" is turned off by the app.
 - The installer is not signed. On a Mac this does not matter because the app is created on the computer itself.
 - The web version runs one lesson at a time and listens only on 127.0.0.1.
 - With a 7B model corrections are sometimes wrong or missing. The 14B model is noticeably better but slower.

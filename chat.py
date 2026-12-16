@@ -1,4 +1,5 @@
 from app.config import (
+    LLM_THINK,
     MODEL,
     TEMPERATURE,
     EXIT_COMMANDS,
@@ -29,7 +30,7 @@ def main() -> None:
     )
 
     db = Database(DB_PATH)
-    llm = OllamaLLM(MODEL, TEMPERATURE, NUM_CTX)
+    llm = OllamaLLM(MODEL, TEMPERATURE, NUM_CTX, think=LLM_THINK)
     memory = prepare_memory(db, llm, language)
     evaluator = Evaluator(llm, DB_PATH)  # rates every answer quietly in the background
     session = TutorSession(llm, db, language, level, explain_language, memory, evaluator=evaluator)

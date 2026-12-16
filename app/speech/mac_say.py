@@ -9,6 +9,7 @@ class MacSayTTS(BaseTTS):
 
     def __init__(self, voices: dict[str, str]) -> None:
         self.voices = voices
+        self.speed = 1.0
 
     def can_speak(self, language: str) -> bool:
         return sys.platform == "darwin" and language in self.voices
@@ -20,7 +21,7 @@ class MacSayTTS(BaseTTS):
         try:
             # The text goes through stdin, so it can never be mistaken for a command option.
             result = subprocess.run(
-                ["say", "-v", voice, "-f", "-"],
+                ["say", "-v", voice, "-r", str(int(175 * self.speed)), "-f", "-"],
                 input=text,
                 text=True,
                 capture_output=True,

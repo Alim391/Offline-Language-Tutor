@@ -256,7 +256,7 @@ body.drawer-open .scrim { opacity: 1; pointer-events: auto; }
 body.drawer-open .drawer { transform: none; }
 .drawer header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
 .drawer h2 { margin: 0; font: 500 22px/1.2 var(--f-voice); }
-.drawer .body { flex: 1; overflow-y: auto; padding: 20px 22px 32px; display: grid; gap: 22px; align-content: start; }
+.drawer .body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 20px 22px 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
 .drawer h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
 .small { font-size: 13px; color: var(--muted); margin: 0; }
 
@@ -275,10 +275,6 @@ body.drawer-open .drawer { transform: none; }
 .stat { padding: 14px; border-radius: var(--r-m); background: var(--bg); }
 .stat b { display: block; font: 500 28px/1.1 var(--f-voice); }
 .stat span { font-size: 13px; color: var(--muted); }
-.bars { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding-top: 8px; }
-.bars .b { flex: 1; display: grid; align-content: end; justify-items: center; gap: 4px; height: 100%; font-size: 11.5px; color: var(--muted); }
-.bars .b i { width: 100%; max-width: 38px; border-radius: 6px 6px 2px 2px; background: var(--felt); transform-origin: bottom; animation: grow .6s var(--ease) both; }
-.bars .b em { font-style: normal; color: var(--ink); font-weight: 600; }
 .mistakes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .mistakes li { padding: 10px 12px; border-radius: var(--r-s); background: var(--bg); font-size: 14.5px; }
 .mistakes s { color: var(--muted); text-decoration-color: var(--danger); }
@@ -325,13 +321,13 @@ body.drawer-open .drawer { transform: none; }
 
 /* toast + overlays */
 .toast {
-  position: fixed; left: 50%; top: 72px; z-index: 40; transform: translate(-50%, -12px);
+  position: fixed; left: 24px; top: 72px; z-index: 40; transform: translateY(-12px);
   opacity: 0; visibility: hidden; pointer-events: none;
-  width: max-content; max-width: min(520px, calc(100% - 32px)); padding: 12px 18px; border-radius: var(--r-m);
+  width: max-content; max-width: min(460px, calc(100% - 48px)); padding: 12px 18px; border-radius: var(--r-m);
   background: var(--ink); color: var(--bg); font-size: 14.5px; box-shadow: var(--shadow);
   transition: transform .3s var(--ease), opacity .3s, visibility 0s .3s;
 }
-.toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .3s var(--ease), opacity .3s; }
+.toast.show { transform: none; opacity: 1; visibility: visible; transition: transform .3s var(--ease), opacity .3s; }
 .cover {
   position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px;
   background: var(--bg); animation: fade .3s both;
@@ -340,6 +336,93 @@ body.drawer-open .drawer { transform: none; }
 .cover h2 { margin: 0; font: 500 32px/1.15 var(--f-voice); }
 .cover p { margin: 0; color: var(--muted); }
 .cover .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+
+
+/* ---------- loader: getting the lesson ready ------------------------------------------ */
+#chat { position: relative; }
+.loader {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 24px;
+  background: var(--bg); z-index: 3; transition: opacity .45s var(--ease);
+}
+.loader.gone { opacity: 0; pointer-events: none; }
+.loader .box { width: min(460px, 100%); display: grid; gap: 18px; }
+.loader h2 { margin: 0; font: 500 28px/1.15 var(--f-voice); letter-spacing: -.01em; }
+.loader .pct { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.loader .pct strong { font: 500 56px/1 var(--f-voice); color: var(--felt); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.loader .pct span { font-size: 13px; color: var(--muted); text-align: right; }
+.loader .track { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.loader .track i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--felt); transition: width .4s linear; }
+.stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.stages li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: center; font-size: 15px; color: var(--muted); }
+.stages li i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; }
+.stages li i svg { width: 12px; height: 12px; opacity: 0; }
+.stages li.now { color: var(--ink); }
+.stages li.now i { border-color: var(--amber); box-shadow: 0 0 0 4px var(--amber-soft); animation: pulse 1.2s infinite; }
+.stages li.done i { background: var(--felt); border-color: var(--felt); color: var(--felt-ink); }
+.stages li.done i svg { opacity: 1; }
+.tip { min-height: 44px; font-size: 14px; color: var(--muted); padding: 12px 14px; border-radius: var(--r-m); background: var(--surface); border: 1px solid var(--line); transition: opacity .3s; }
+.tip.fade { opacity: 0; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 7px var(--amber-soft); } }
+
+/* ---------- dictionary --------------------------------------------------------------------- */
+.m-tutor .newword {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 12px; border-radius: 999px;
+  font: 500 14px/1.3 var(--f-ui); background: var(--felt-soft); color: var(--felt);
+}
+.m-tutor .newword b { font: 500 16px var(--f-voice); color: var(--ink); }
+.word-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font: 400 13px var(--f-ui); }
+.word-chips span { padding: 3px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.word-chips b { color: var(--ink); font-weight: 600; }
+.pick {
+  position: fixed; z-index: 25; transform: translate(-50%, calc(-100% - 8px));
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 0;
+  background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; box-shadow: var(--shadow);
+  animation: fade .15s both;
+}
+.pick svg { width: 14px; height: 14px; }
+.word-add { display: flex; gap: 8px; }
+.word-add input { flex: 1; min-width: 0; min-height: 42px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--raised); }
+.word-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.word-stats .stat { padding: 10px 12px; }
+.word-stats .stat b { font-size: 24px; }
+.word-stats .stat span { font-size: 12px; }
+.words { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.word-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px; border-radius: var(--r-s); }
+.word-row:hover { background: var(--bg); }
+.word-row .w { font: 500 20px/1.25 var(--f-voice); }
+.word-row .t { color: var(--muted); font-size: 14.5px; }
+.word-row .t.wait { font-style: italic; opacity: .7; }
+.word-row .ex { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.word-row .tools { display: flex; align-items: center; gap: 2px; grid-row: 1 / span 2; grid-column: 2; }
+.word-row .tools .btn { width: 36px; height: 36px; min-height: 36px; padding: 0; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 3px; font-family: var(--f-ui); }
+.pill.new { background: var(--amber-soft); color: var(--amber-ink); }
+.pill.learning { background: var(--felt-soft); color: var(--felt); }
+.pill.learned { background: var(--felt); color: var(--felt-ink); }
+
+/* ---------- charts ------------------------------------------------------------------------- */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { fill: var(--muted); font: 11.5px var(--f-ui); }
+.chart .line { fill: none; stroke: var(--felt); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .area { fill: var(--felt); opacity: .08; }
+.chart .dot { fill: var(--felt); stroke: var(--surface); stroke-width: 2; }
+.chart .hit { fill: transparent; cursor: pointer; }
+.chart .hit:hover + .dot, .chart .dot.on { r: 6; }
+.chart .last { fill: var(--ink); font: 600 12px var(--f-ui); }
+.tooltip {
+  position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 10px));
+  background: var(--ink); color: var(--bg); font-size: 12.5px; padding: 6px 10px; border-radius: 8px; white-space: nowrap;
+}
+.stackbar { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; background: var(--line); }
+.stackbar i { display: block; height: 100%; }
+.stack-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.stack-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.stack-legend b { color: var(--ink); }
+details.table-view summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+details.table-view table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+details.table-view th, details.table-view td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
 
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes fade { from { opacity: 0; } }
@@ -359,6 +442,8 @@ body.drawer-open .drawer { transform: none; }
   .mic-wrap { grid-area: mic; justify-self: start; }
   .typer { max-width: none; }
   .setup-top nav .lbl { display: none; }
+  .word-stats { grid-template-columns: repeat(2, 1fr); }
+  .seg { flex-wrap: wrap; border-radius: 18px; }
   .bar nav .btn { padding: 8px 9px; }
   .bar .who { gap: 8px; }
   .bar .who .mark { display: none; }
@@ -366,6 +451,74 @@ body.drawer-open .drawer { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- v1.1: memory, speed, messages, about, first run, RTL ---------------------------- */
+.mem {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent; font-size: 12.5px; color: var(--muted); min-height: 28px;
+}
+.mem svg { width: 18px; height: 18px; transform: rotate(-90deg); }
+.mem circle { fill: none; stroke-width: 3.5; }
+.mem .bg { stroke: var(--line); }
+.mem .fg { stroke: var(--felt); stroke-linecap: round; transition: stroke-dashoffset .4s var(--ease); }
+.mem.high .fg { stroke: var(--amber); }
+.speed-btn { min-width: 64px; font-variant-numeric: tabular-nums; }
+.msg-x {
+  position: absolute; top: 4px; inset-inline-end: -36px; width: 28px; height: 28px; padding: 0; border-radius: 50%;
+  border: 0; background: transparent; color: var(--muted); opacity: 0; transition: opacity .15s;
+  display: grid; place-items: center;
+}
+.msg-x svg { width: 15px; height: 15px; }
+.m-tutor, .m-you { position: relative; }
+.m-you .msg-x { inset-inline-end: auto; inset-inline-start: -36px; }
+.m-tutor:hover .msg-x, .m-you:hover .msg-x, .msg-x:focus-visible { opacity: 1; }
+.msg-x:hover { color: var(--danger); background: var(--danger-soft); }
+.divider { align-self: center; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 10px; width: 100%; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.confirm { display: grid; gap: 10px; padding: 12px 14px; border-radius: var(--r-m); background: var(--danger-soft); }
+.confirm p { margin: 0; font-size: 14px; color: var(--ink); }
+.confirm .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.lesson-item-wrap { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 4px; }
+.lesson-item-wrap > .btn { margin-top: 8px; width: 36px; height: 36px; min-height: 36px; padding: 0; }
+.t-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: start; }
+.t-row .btn { width: 32px; height: 32px; min-height: 32px; padding: 0; opacity: .6; }
+.t-row .btn:hover { opacity: 1; }
+.inline-field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.inline-field input[type=number] { width: 76px; min-height: 36px; padding: 4px 10px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--raised); }
+.version-chip { gap: 6px; font-variant-numeric: tabular-nums; position: relative; }
+.version-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: none; }
+.version-chip.has-update .dot { display: inline-block; }
+.banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 0 auto; width: min(1180px, calc(100% - 2 * clamp(18px, 4vw, 48px)));
+  padding: 12px 16px; border-radius: var(--r-m); background: var(--felt-soft); color: var(--ink); font-size: 14.5px;
+}
+.about-head { display: flex; align-items: center; gap: 14px; }
+.about-head .mark { width: 48px; height: 48px; }
+.about-head b { display: block; font: 500 24px/1.1 var(--f-voice); }
+.about-head span { color: var(--muted); font-size: 14px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px; margin: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; word-break: break-word; }
+.notes { margin: 6px 0 0; padding-inline-start: 18px; font-size: 14px; }
+.ui-langs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(520px, 100%); }
+.ui-langs button {
+  text-align: start; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid var(--line); background: var(--surface);
+  font: 500 19px/1.2 var(--f-voice); transition: border-color .15s, background .15s;
+}
+.ui-langs button[aria-pressed="true"] { border-color: var(--felt); background: var(--felt-soft); }
+.cover .card.wide { max-width: 560px; }
+
+/* right-to-left (Arabic interface) */
+[dir="rtl"] .drawer { right: auto; left: 0; border-left: 0; border-right: 1px solid var(--line); transform: translateX(-104%); }
+[dir="rtl"] body.drawer-open .drawer, body.drawer-open [dir="rtl"] .drawer { transform: none; }
+[dir="rtl"] .m-tutor { padding-left: 0; padding-right: 18px; border-left: 0; border-right: 2px solid var(--felt); }
+[dir="rtl"] .m-you { border-radius: 18px 18px 18px 4px; }
+[dir="rtl"] .m-you.fixed::before { left: auto; right: -16px; }
+[dir="rtl"] .toast { left: auto; right: 24px; }
+[dir="rtl"] .lang .native { text-align: right; }
+[dir="rtl"] .lang:hover .native { transform: translateX(-4px); }
+[dir="rtl"] .icon-btn svg, [dir="rtl"] #drawerBack svg { transform: scaleX(-1); }
 </style>
 </head>
 <body data-screen="setup">
@@ -382,6 +535,12 @@ body.drawer-open .drawer { transform: none; }
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-end" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
     <symbol id="i-hush" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4zM16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20zM12 10v5M12 18v.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
@@ -391,17 +550,21 @@ body.drawer-open .drawer { transform: none; }
   <div class="setup-top">
     <div class="brand"><svg class="mark"><use href="#i-mark"/></svg>Offline Tutor</div>
     <nav>
-      <button class="btn btn-quiet" data-open="progress"><svg><use href="#i-chart"/></svg><span class="lbl">Прогресс</span></button>
-      <button class="btn btn-quiet" data-open="history"><svg><use href="#i-book"/></svg><span class="lbl">История</span></button>
-      <button class="btn btn-quiet" data-open="settings"><svg><use href="#i-gear"/></svg><span class="lbl">Настройки</span></button>
+      <button class="btn btn-quiet" data-open="progress"><svg><use href="#i-chart"/></svg><span class="lbl" data-i18n="nav.progress"></span></button>
+      <button class="btn btn-quiet" data-open="words"><svg><use href="#i-book"/></svg><span class="lbl" data-i18n="nav.words"></span></button>
+      <button class="btn btn-quiet" data-open="history"><svg><use href="#i-clock"/></svg><span class="lbl" data-i18n="nav.history"></span></button>
+      <button class="btn btn-quiet" data-open="settings"><svg><use href="#i-gear"/></svg><span class="lbl" data-i18n="nav.settings"></span></button>
+      <button class="btn btn-quiet version-chip" data-open="about" id="versionChip"><svg><use href="#i-info"/></svg><span class="lbl" id="versionText"></span><span class="dot"></span></button>
     </nav>
   </div>
 
+  <div id="updateBanner" hidden></div>
+
   <div class="setup-body">
     <div>
-      <h1 id="setup-title">На каком языке поговорим сегодня?</h1>
+      <h1 id="setup-title" data-i18n="setup.title"></h1>
       <fieldset class="lang-list" id="langList">
-        <legend class="sr">Язык, который вы учите</legend>
+        <legend class="sr" data-i18n="setup.languageLegend"></legend>
       </fieldset>
     </div>
 
@@ -409,44 +572,60 @@ body.drawer-open .drawer { transform: none; }
       <div id="health" hidden></div>
       <div class="panel">
         <fieldset class="ladder" id="ladder">
-          <legend class="field-title">Ваш уровень</legend>
+          <legend class="field-title" data-i18n="setup.level"></legend>
         </fieldset>
-        <label class="field-title" for="explain" style="display:block;margin-top:20px">Объяснять ошибки на</label>
+        <label class="field-title" for="explain" style="display:block;margin-top:20px" data-i18n="setup.explain"></label>
         <select id="explain" class="select"></select>
-        <button id="begin" class="btn btn-primary start-btn">Начать урок</button>
-        <p class="fine" id="beginNote">Браузер попросит доступ к микрофону. Голос и текст не покидают этот компьютер.</p>
+        <button id="begin" class="btn btn-primary start-btn" data-i18n="setup.begin"></button>
+        <p class="fine" id="beginNote" data-i18n="setup.note"></p>
       </div>
     </div>
   </div>
 </section>
 
 <!-- ================= lesson ================= -->
-<section id="lesson" class="screen" aria-label="Урок">
+<section id="lesson" class="screen">
   <div class="bar">
     <div class="who">
       <svg class="mark"><use href="#i-mark"/></svg>
       <span class="lesson-lang" id="lessonLang"></span>
       <span class="lesson-level" id="lessonLevel"></span>
+      <button class="mem" id="memBtn" data-open="memory">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle class="bg" cx="10" cy="10" r="7.5"/><circle class="fg" id="memArc" cx="10" cy="10" r="7.5" stroke-dasharray="47.12" stroke-dashoffset="47.12"/></svg>
+        <span id="memText"></span>
+      </button>
     </div>
     <nav>
-      <button class="btn btn-quiet" data-open="progress"><svg><use href="#i-chart"/></svg><span class="lbl">Прогресс</span></button>
-      <button class="btn btn-quiet" data-open="history"><svg><use href="#i-book"/></svg><span class="lbl">История</span></button>
-      <button class="btn btn-quiet" data-open="settings"><svg><use href="#i-gear"/></svg><span class="lbl">Настройки</span></button>
-      <button class="btn btn-quiet" id="endBtn"><svg><use href="#i-end"/></svg><span class="lbl">Завершить</span></button>
+      <button class="btn btn-quiet" data-open="progress"><svg><use href="#i-chart"/></svg><span class="lbl" data-i18n="nav.progress"></span></button>
+      <button class="btn btn-quiet" data-open="words"><svg><use href="#i-book"/></svg><span class="lbl" data-i18n="nav.words"></span></button>
+      <button class="btn btn-quiet" data-open="history"><svg><use href="#i-clock"/></svg><span class="lbl" data-i18n="nav.history"></span></button>
+      <button class="btn btn-quiet" data-open="settings"><svg><use href="#i-gear"/></svg><span class="lbl" data-i18n="nav.settings"></span></button>
+      <button class="btn btn-quiet" id="endBtn"><svg><use href="#i-end"/></svg><span class="lbl" data-i18n="nav.end"></span></button>
     </nav>
   </div>
 
-  <div id="chat" aria-live="polite"><div class="thread" id="thread"></div></div>
+  <div id="chat">
+    <div class="loader gone" id="loader" role="status" aria-live="polite">
+      <div class="box">
+        <h2 data-i18n="loader.title"></h2>
+        <div class="pct"><strong id="ldPct">0%</strong><span id="ldTime"></span></div>
+        <div class="track"><i id="ldBar"></i></div>
+        <ul class="stages" id="ldStages"></ul>
+        <div class="tip" id="ldTip"></div>
+      </div>
+    </div>
+    <div class="thread" id="thread" aria-live="polite"></div>
+  </div>
 
   <div class="dock">
     <div class="left">
       <form class="typer" id="typer" autocomplete="off">
-        <input id="typed" type="text" placeholder="Или напишите…" aria-label="Сообщение репетитору" dir="auto">
-        <button class="btn icon-btn" id="sendBtn" type="submit" aria-label="Отправить"><svg><use href="#i-send"/></svg></button>
+        <input id="typed" type="text" data-i18n-placeholder="lesson.typePlaceholder" data-i18n-aria-label="lesson.typeLabel" dir="auto">
+        <button class="btn icon-btn" id="sendBtn" type="submit" data-i18n-aria-label="lesson.send"><svg><use href="#i-send"/></svg></button>
       </form>
     </div>
     <div class="mic-wrap">
-      <button class="mic" id="mic" data-state="idle" data-icon="wait" aria-label="Микрофон">
+      <button class="mic" id="mic" data-state="idle" data-icon="wait">
         <canvas id="ring" width="264" height="264" aria-hidden="true"></canvas>
         <span class="core">
           <svg class="ico ico-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -456,10 +635,11 @@ body.drawer-open .drawer { transform: none; }
           <svg class="ico ico-wait" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18" cy="12" r="1.7" fill="currentColor"/></svg>
         </span>
       </button>
-      <div class="mic-status" id="micStatus">Подготовка…</div>
+      <div class="mic-status" id="micStatus"></div>
     </div>
     <div class="right">
-      <button class="btn cut-btn" id="cutBtn" hidden><svg><use href="#i-hush"/></svg>Перебить</button>
+      <button class="btn cut-btn" id="cutBtn" hidden><svg><use href="#i-hush"/></svg><span data-i18n="lesson.interrupt"></span></button>
+      <button class="btn speed-btn" id="speedBtn"></button>
     </div>
   </div>
 </section>
@@ -468,9 +648,9 @@ body.drawer-open .drawer { transform: none; }
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-modal="true" role="dialog" aria-labelledby="drawerTitle">
   <header>
-    <button class="btn btn-quiet icon-btn" id="drawerBack" hidden aria-label="Назад"><svg><use href="#i-back"/></svg></button>
+    <button class="btn btn-quiet icon-btn" id="drawerBack" hidden data-i18n-aria-label="common.back"><svg><use href="#i-back"/></svg></button>
     <h2 id="drawerTitle"></h2>
-    <button class="btn btn-quiet icon-btn" id="drawerClose" aria-label="Закрыть"><svg><use href="#i-x"/></svg></button>
+    <button class="btn btn-quiet icon-btn" id="drawerClose" data-i18n-aria-label="common.close"><svg><use href="#i-x"/></svg></button>
   </header>
   <div class="body" id="drawerBody"></div>
 </aside>
@@ -490,25 +670,60 @@ const h = (tag, attrs = {}, ...kids) => {
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else el.setAttribute(k, v === true ? "" : v);
   }
-  for (const kid of kids.flat()) if (kid != null) el.append(kid);
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
   return el;
 };
+function svgUse(id) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const u = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  u.setAttribute("href", "#" + id); s.append(u); return s;
+}
 
-const RU_NAMES = {
-  English: "Английский", Russian: "Русский", Spanish: "Испанский", French: "Французский",
-  Persian: "Персидский (фарси)", Tajik: "Таджикский", Arabic: "Арабский", Uzbek: "Узбекский",
-};
-const LEVEL_TEXT = {
-  A1: "Знаю отдельные слова и фразы", A2: "Говорю простыми предложениями",
-  B1: "Поддерживаю обычный разговор", B2: "Свободно на знакомые темы",
-  C1: "Говорю свободно и точно", C2: "Почти как носитель",
-};
+// ================= interface language ==========================================================
+// Texts live in /i18n/<code>.json, one file per language; English fills any gap.
+const UI_LANGS = ["en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id"];
+let ui = "en", T = {}, T_EN = {};
+function t(key, vars) {
+  let s = T[key] ?? T_EN[key] ?? key;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split("{" + k + "}").join(String(v));
+  return s;
+}
+async function loadUiLanguage(code) {
+  if (!UI_LANGS.includes(code)) code = "en";
+  const get = async (c) => { try { return await (await fetch(`/i18n/${c}.json`)).json(); } catch { return {}; } };
+  if (!Object.keys(T_EN).length) T_EN = await get("en");
+  T = code === "en" ? T_EN : await get(code);
+  ui = code;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+  applyStatic();
+}
+function applyStatic() {
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  for (const attr of ["placeholder", "aria-label", "title"]) {
+    document.querySelectorAll(`[data-i18n-${attr}]`).forEach((el) => el.setAttribute(attr, t(el.getAttribute(`data-i18n-${attr}`))));
+  }
+}
+function guessUiLanguage() {
+  for (const l of navigator.languages || [navigator.language || "en"]) {
+    const code = String(l).slice(0, 2).toLowerCase();
+    if (UI_LANGS.includes(code)) return code;
+  }
+  return "en";
+}
+const cap = (s) => s ? s.charAt(0).toLocaleUpperCase(ui) + s.slice(1) : s;
+function langName(code) {   // the language's name in the interface language, from the browser
+  try { return cap(new Intl.DisplayNames([ui], { type: "language" }).of(code)); } catch { return code; }
+}
+const fmtDate = (iso, opts) => { const d = new Date(iso.length === 10 ? iso + "T12:00:00" : iso); return isNaN(d) ? iso : d.toLocaleDateString(ui, opts); };
+const shortDate = (iso) => fmtDate(iso, { day: "numeric", month: "short" });
+const num = (x, digits = 1) => Number(x).toLocaleString(ui, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 // ---------------- stored preferences ------------------------------------------------
 const PREF_KEY = "offline-tutor-prefs";
 const prefs = Object.assign({
-  handsFree: true, silence: 1.2, speak: true, speakCorrection: true, speakExplanation: true,
-  theme: "auto", language: null, level: null, explain: null,
+  handsFree: true, silence: 1.2, speak: true, speakCorrection: true, speakExplanation: true, speed: 1,
+  theme: "auto", language: null, level: null, explain: null, ui: null,
 }, (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch { return {}; } })());
 function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {} }
 function applyTheme() {
@@ -518,53 +733,64 @@ function applyTheme() {
 applyTheme();
 
 // ---------------- app state -----------------------------------------------------------
-let cfg = null;
-const langInfo = (name) => cfg.languages.find((l) => l.name === name) || { name, native: name, rtl: false, bcp47: "en-US", voice: false };
+let cfg = null, about = null;
+const langInfo = (name) => cfg.languages.find((l) => l.name === name) || { name, native: name, code: "en", rtl: false, bcp47: "en-US", voice: false };
 const lesson = { language: null, level: null, explain: null, active: false };
 let ws = null, closing = false;
 
-// ---------------- toast -----------------------------------------------------------------
 let toastTimer;
 function toast(text, ms = 4200) {
-  const t = $("#toast");
-  t.textContent = text; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+  const el = $("#toast");
+  el.textContent = text; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), ms);
+}
+function confirmBox(text, actions) {   // an inline "are you sure?" with its own buttons
+  const box = h("div", { class: "confirm", role: "alertdialog" }, h("p", { text }));
+  const row = h("div", { class: "row" });
+  for (const [label, cls, fn] of actions) row.append(h("button", { class: "btn " + cls, type: "button", text: label, onclick: () => fn(box) }));
+  row.append(h("button", { class: "btn btn-quiet", type: "button", text: t("common.cancel"), onclick: () => box.remove() }));
+  box.append(row);
+  return box;
 }
 
 // ================= setup screen ===========================================================
+function optionLabel(l) {
+  const name = langName(l.code);
+  return name.toLowerCase() === l.native.toLowerCase() ? l.native : `${name} (${l.native})`;
+}
 function buildSetup() {
   const list = $("#langList");
+  list.querySelectorAll("label").forEach((x) => x.remove());
   const chosen = cfg.languages.some((l) => l.name === prefs.language) ? prefs.language : cfg.language;
   for (const l of cfg.languages) {
-    const input = h("input", { type: "radio", name: "language", value: l.name, checked: l.name === chosen });
+    const name = langName(l.code);
     list.append(h("label", { class: "lang" },
-      input,
+      h("input", { type: "radio", name: "language", value: l.name, checked: l.name === chosen }),
       h("span", { class: "lamp", "aria-hidden": "true" }),
       h("span", { class: "native", lang: l.bcp47, dir: l.rtl ? "rtl" : "ltr", text: l.native }),
       h("span", { class: "meta" },
-        RU_NAMES[l.name] === l.native ? null : h("span", { text: RU_NAMES[l.name] || l.name }),
-        l.voice ? null : h("span", { class: "no-voice", text: "только текст, без голоса" })),
+        name.toLowerCase() === l.native.toLowerCase() ? null : h("span", { text: name }),
+        l.voice ? null : h("span", { class: "no-voice", text: t("setup.noVoice") })),
     ));
   }
   const ladder = $("#ladder");
+  ladder.querySelectorAll("label").forEach((x) => x.remove());
   const level = cfg.levels.includes(prefs.level) ? prefs.level : cfg.level;
   for (const lv of cfg.levels) {
     ladder.append(h("label", { class: "rung" },
       h("input", { type: "radio", name: "level", value: lv, checked: lv === level }),
-      h("b", { text: lv }), h("span", { text: LEVEL_TEXT[lv] || "" })));
+      h("b", { text: lv }), h("span", { text: t("level." + lv) })));
   }
   const explain = $("#explain");
+  const keep = explain.value;
+  explain.textContent = "";
   for (const l of cfg.languages) explain.append(h("option", { value: l.name, text: optionLabel(l) }));
-  explain.value = cfg.languages.some((l) => l.name === prefs.explain) ? prefs.explain : cfg.explain_language;
-}
-function optionLabel(l) {
-  const ru = RU_NAMES[l.name] || l.name;
-  return ru === l.native ? ru : `${ru} (${l.native})`;
+  const fromUi = (cfg.languages.find((l) => l.code === ui) || {}).name;
+  explain.value = keep || (cfg.languages.some((l) => l.name === prefs.explain) ? prefs.explain : fromUi || cfg.explain_language);
 }
 const chosenLanguage = () => (document.querySelector('input[name="language"]:checked') || {}).value || cfg.language;
 const chosenLevel = () => (document.querySelector('input[name="level"]:checked') || {}).value || cfg.level;
 
-// health of Ollama / the model / speech recognition
 let health = null;
 async function checkHealth() {
   try { health = await (await fetch("/api/status")).json(); }
@@ -572,28 +798,25 @@ async function checkHealth() {
   const box = $("#health"); box.textContent = "";
   const o = health.ollama;
   let note = null;
+  const code = (text) => h("code", { text });
   if (!o.running) {
-    note = h("div", { class: "notice bad" }, svgUse("i-warn"),
-      h("div", {}, "Ollama не запущена, поэтому репетитор не сможет отвечать. Откройте приложение Ollama или выполните в терминале ",
-        h("code", { text: "ollama serve" }), ", затем нажмите «Начать урок»."));
+    note = h("div", { class: "notice bad" }, svgUse("i-warn"), h("div", {}, t("health.noOllama"), " ", code("ollama serve")));
   } else if (!o.model_installed) {
-    note = h("div", { class: "notice bad" }, svgUse("i-warn"),
-      h("div", {}, `Модель ${health.model} ещё не скачана. Выполните в терминале `, h("code", { text: `ollama pull ${health.model}` }), "."));
+    note = h("div", { class: "notice bad" }, svgUse("i-warn"), h("div", {}, t("health.noModel", { model: health.model }), " ", code(`ollama pull ${health.model}`)));
   } else if (!health.speech_recognition.ready) {
-    note = h("div", { class: "notice" }, svgUse("i-warn"),
-      h("div", { text: health.speech_recognition.error
-        ? "Распознавание речи не загрузилось: " + health.speech_recognition.error + " Можно заниматься текстом."
-        : "Загружается распознавание речи. Это занимает несколько секунд." }));
+    note = h("div", { class: "notice" }, svgUse("i-warn"), h("div", { text: health.speech_recognition.error
+      ? t("health.sttFailed") + " " + health.speech_recognition.error : t("health.sttLoading") }));
     if (!health.speech_recognition.error) setTimeout(checkHealth, 2500);
   }
   box.hidden = !note; if (note) box.append(note);
+  const bn = $("#beginNote");
+  if (o.running && o.model_installed && !o.model_loaded) {
+    bn.textContent = t("health.modelLoading");
+    setTimeout(checkHealth, 3000);
+  } else if (o.model_loaded) {
+    bn.textContent = t("health.modelReady") + " " + t("setup.note");
+  }
 }
-function svgUse(id) {
-  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  const u = document.createElementNS("http://www.w3.org/2000/svg", "use");
-  u.setAttribute("href", "#" + id); s.append(u); return s;
-}
-
 $("#begin").addEventListener("click", startLesson);
 
 // ================= microphone: hands-free phrase detection ================================
@@ -602,14 +825,13 @@ const FRAME_MS = 30, CALIBRATION_MS = 500, MIN_THRESHOLD = 0.01, MAX_THRESHOLD =
       NOISE_FACTOR = 3, START_SPEECH_MS = 150, PRE_ROLL_MS = 300,
       MIN_UTTERANCE_S = 0.4, MAX_SECONDS = 30, TARGET_RATE = 16000;
 let actx = null, micOK = false, frameN = 0, fbuf, fpos = 0;
-// mic modes: off | paused | wait | calibrating | listening | hearing | ready (push-to-talk) | recording
+// mic modes: off | paused | wait | calibrating | listening | hearing | ready (push-to-talk) | recording | busy
 let micMode = "off";
 let cal = [], threshold = 0.02, preRoll = [], recorded = [], loud = 0, silent = 0;
 let inLevel = 0, outLevel = 0;
 
 async function openMic() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
-    throw new Error("браузер не даёт доступ к микрофону. Откройте страницу по адресу http://localhost");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error(t("mic.noApi"));
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false },
   });
@@ -644,18 +866,14 @@ function resample(x, from, to) {
   }
   return y;
 }
-
 function listen() {
   if (!micOK) { setMic("off"); return; }
   cal = []; preRoll = []; recorded = []; loud = 0; silent = 0; fpos = 0;
   setMic(prefs.handsFree ? "calibrating" : "ready");
 }
-
 function onFrame(frame) {
   const r = rms(frame);
-  if (micMode === "calibrating" || micMode === "listening" || micMode === "hearing" || micMode === "recording") {
-    inLevel = Math.max(r * 9, inLevel * 0.85);
-  }
+  if (["calibrating", "listening", "hearing", "recording"].includes(micMode)) inLevel = Math.max(r * 9, inLevel * 0.85);
   if (micMode === "recording") { recorded.push(frame); if (recorded.length * FRAME_MS >= MAX_SECONDS * 1000) finishUtterance(); return; }
   if (micMode === "calibrating") {
     cal.push(r);
@@ -685,57 +903,42 @@ function onFrame(frame) {
   }
   finishUtterance();
 }
-
 function finishUtterance() {
   const total = recorded.reduce((n, f) => n + f.length, 0);
-  if (total / actx.sampleRate < MIN_UTTERANCE_S) {
-    recorded = []; toast("Запись слишком короткая. Скажите фразу ещё раз."); listen(); return;
-  }
+  if (total / actx.sampleRate < MIN_UTTERANCE_S) { recorded = []; toast(t("mic.tooShort")); listen(); return; }
   const all = new Float32Array(total);
   let pos = 0; for (const f of recorded) { all.set(f, pos); pos += f.length; }
   recorded = []; preRoll = [];
   turn.busy = true; turn.ended = false;
-  setMic("busy", "Распознаю речь…");
+  setMic("busy", t("mic.recognizing"));
   ws.send(resample(all, actx.sampleRate, TARGET_RATE).buffer);
 }
 
 // ================= mic button: one visual for every state ==================================
-const MIC_COPY = {
-  off: ["off", "Микрофон недоступен, пишите текстом"],
-  paused: ["off", "Микрофон на паузе. Нажмите, чтобы говорить"],
-  wait: ["wait", "…"],
-  calibrating: ["mic", "Слушаю…"],
-  listening: ["mic", "Говорите, я слушаю"],
-  hearing: ["send", "Слышу вас… пауза отправит фразу"],
-  ready: ["mic", "Нажмите и говорите"],
-  recording: ["send", "Идёт запись. Нажмите, чтобы отправить"],
-  busy: ["wait", "Думаю…"],
-  speaking: ["stop", "Репетитор говорит. Нажмите, чтобы перебить"],
-};
+const MIC_ICON = { off: "off", paused: "off", wait: "wait", calibrating: "mic", listening: "mic", hearing: "send",
+                   ready: "mic", recording: "send", busy: "wait", speaking: "stop" };
 let visual = "idle";
 function setMic(mode, text) { micMode = mode; render(text); }
 function render(text) {
   const mic = $("#mic");
   const state = player.playing ? "speaking" : micMode;
-  const [icon, copy] = MIC_COPY[state] || MIC_COPY.wait;
+  const copy = state === "wait" ? "…" : t("mic." + state);
   visual = { calibrating: "listening", listening: "listening", hearing: "hearing", recording: "recording",
              busy: "thinking", speaking: "speaking" }[state] || "idle";
-  mic.dataset.state = visual; mic.dataset.icon = icon;
+  mic.dataset.state = visual; mic.dataset.icon = MIC_ICON[state] || "wait";
   mic.setAttribute("aria-label", copy);
   const st = $("#micStatus");
   st.textContent = text || copy;
   st.classList.toggle("live", visual !== "idle");
   $("#cutBtn").hidden = !(player.playing || (turn.busy && turn.started));
-  const canType = lesson.active && !turn.busy;
-  $("#typed").disabled = !lesson.active; $("#sendBtn").disabled = !canType;
+  $("#typed").disabled = !lesson.active; $("#sendBtn").disabled = !(lesson.active && !turn.busy);
 }
-
 $("#mic").addEventListener("click", onMicClick);
 function onMicClick() {
   if (!lesson.active) return;
   if (player.playing || (turn.busy && turn.started)) { interrupt(); return; }
   if (turn.busy) return;
-  if (!micOK) { toast("Микрофон недоступен. Разрешите доступ в настройках браузера и начните урок заново, или пишите текстом."); return; }
+  if (!micOK) { toast(t("mic.unavailable")); return; }
   switch (micMode) {
     case "calibrating": case "listening": setMic("paused"); break;
     case "hearing": finishUtterance(); break;
@@ -747,8 +950,8 @@ function onMicClick() {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && document.body.classList.contains("drawer-open")) { closeDrawer(); return; }
   if (e.code !== "Space" || document.body.dataset.screen !== "lesson") return;
-  const t = e.target;
-  if (t.closest && (t.closest("input, select, textarea, button, .drawer"))) return;
+  const el = e.target;
+  if (el.closest && el.closest("input, select, textarea, button, .drawer")) return;
   e.preventDefault(); onMicClick();
 });
 
@@ -757,15 +960,13 @@ const ring = $("#ring"), rctx = ring.getContext("2d");
 const TICKS = 64;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ticks = new Float32Array(TICKS);
-let spin = 0;
-function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
-let colors = {};
-function readColors() { colors = { felt: cssVar("--felt"), amber: cssVar("--amber"), line: cssVar("--line"), muted: cssVar("--muted") }; }
+let spin = 0, colors = {};
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function readColors() { colors = { felt: cssVar("--felt"), amber: cssVar("--amber"), line: cssVar("--line") }; }
 readColors();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
-
-function drawRing(t) {
-  const W = ring.width, c = W / 2, inner = 58 * 2 / 2 + 22, base = 5;
+function drawRing(time) {
+  const W = ring.width, c = W / 2, inner = 80, base = 5;
   rctx.clearRect(0, 0, W, W);
   if (player.analyser) {
     const buf = new Float32Array(player.analyser.fftSize);
@@ -776,7 +977,7 @@ function drawRing(t) {
   let color = colors.line, level = 0;
   if (visual === "listening" || visual === "hearing" || visual === "recording") { color = colors.felt; level = Math.min(1, inLevel); }
   else if (visual === "speaking") { color = colors.amber; level = Math.min(1, outLevel); }
-  else if (visual === "thinking") { color = colors.felt; }
+  else if (visual === "thinking") color = colors.felt;
   spin += visual === "thinking" ? 0.045 : 0.004;
   for (let i = 0; i < TICKS; i++) {
     const a = (i / TICKS) * Math.PI * 2 - Math.PI / 2;
@@ -784,20 +985,18 @@ function drawRing(t) {
     if (visual === "thinking") {
       const d = ((a + Math.PI * 2.5 - spin * 3) % (Math.PI * 2)) / (Math.PI * 2);
       target = Math.pow(d, 6) * 18;
-    } else if (visual === "idle") {
-      target = 0;
-    } else {
-      const wobble = reduced ? 0.6 : 0.55 + 0.45 * Math.sin(i * 1.7 + t / 140) * Math.sin(i * 0.6 - t / 330);
-      target = level * 34 * Math.abs(wobble) + (visual === "listening" && !reduced ? 1.5 + 1.5 * Math.sin(t / 500) : 0);
+    } else if (visual === "idle") target = 0;
+    else {
+      const wobble = reduced ? 0.6 : 0.55 + 0.45 * Math.sin(i * 1.7 + time / 140) * Math.sin(i * 0.6 - time / 330);
+      target = level * 34 * Math.abs(wobble) + (visual === "listening" && !reduced ? 1.5 + 1.5 * Math.sin(time / 500) : 0);
     }
     ticks[i] += (target - ticks[i]) * 0.25;
-    const len = base + ticks[i];
     rctx.strokeStyle = color;
     rctx.globalAlpha = visual === "idle" ? 0.9 : 0.35 + Math.min(0.65, ticks[i] / 20);
     rctx.lineWidth = 3.2; rctx.lineCap = "round";
     rctx.beginPath();
     rctx.moveTo(c + Math.cos(a) * inner, c + Math.sin(a) * inner);
-    rctx.lineTo(c + Math.cos(a) * (inner + len), c + Math.sin(a) * (inner + len));
+    rctx.lineTo(c + Math.cos(a) * (inner + base + ticks[i]), c + Math.sin(a) * (inner + base + ticks[i]));
     rctx.stroke();
   }
   rctx.globalAlpha = 1;
@@ -805,15 +1004,41 @@ function drawRing(t) {
 }
 requestAnimationFrame(drawRing);
 
+// ================= voice speed ================================================================
+const fmtSpeed = (v) => num(v, v % 1 === 0 ? 0 : (v * 100) % 10 === 0 ? 1 : 2) + "×";
+function renderSpeed() {
+  const b = $("#speedBtn");
+  b.textContent = fmtSpeed(prefs.speed);
+  b.setAttribute("aria-label", t("speed.button", { speed: fmtSpeed(prefs.speed) }));
+  b.title = t("speed.title");
+}
+function setSpeed(v) {
+  prefs.speed = v; savePrefs(); renderSpeed(); sendVoiceSettings();
+}
+$("#speedBtn").addEventListener("click", () => {
+  const speeds = cfg.speeds, i = speeds.indexOf(prefs.speed);
+  setSpeed(speeds[(i + 1) % speeds.length]);
+  toast(t("speed.changed", { speed: fmtSpeed(prefs.speed) }), 1800);
+});
+function sendVoiceSettings() {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "settings", speak: prefs.speak,
+    speak_correction: prefs.speakCorrection, speak_explanation: prefs.speakExplanation, speed: prefs.speed }));
+}
+
 // ================= playing the tutor's voice ==============================================
-const player = { queue: [], playing: false, source: null, analyser: null, utter: null };
-let noVoiceNoted = new Set();
+const player = { queue: [], playing: false, source: null, analyser: null };
+const noVoiceNoted = new Set();
 function enqueueSpeech(m) { player.queue.push(m); if (!player.playing) playNext(); }
 function stopSpeech() {
   player.queue.length = 0;
   if (player.source) { try { player.source.onended = null; player.source.stop(); } catch {} }
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   player.source = null; player.analyser = null; player.playing = false;
+}
+function browserVoice(lang) {
+  if (!("speechSynthesis" in window)) return null;
+  const prefix = (lang || "en").slice(0, 2).toLowerCase();
+  return speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(prefix)) || null;
 }
 async function playNext() {
   const m = player.queue.shift();
@@ -833,23 +1058,87 @@ async function playNext() {
       return;
     } catch { /* fall through to the browser voice */ }
   }
-  if ("speechSynthesis" in window) {
-    const prefix = (m.lang || "en").slice(0, 2).toLowerCase();
-    const voice = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(prefix));
-    if (voice) {
-      const u = new SpeechSynthesisUtterance(m.text);
-      u.voice = voice; u.lang = voice.lang;
-      u.onend = u.onerror = () => playNext();
-      player.utter = u; speechSynthesis.speak(u);
-      return;
-    }
+  const voice = browserVoice(m.lang);
+  if (voice) {
+    const u = new SpeechSynthesisUtterance(m.text);
+    u.voice = voice; u.lang = voice.lang; u.rate = prefs.speed;
+    u.onend = u.onerror = () => playNext();
+    speechSynthesis.speak(u);
+    return;
   }
-  if (!noVoiceNoted.has(m.lang)) { noVoiceNoted.add(m.lang); toast("Для этого языка нет голоса на компьютере. Текст остаётся на экране."); }
+  if (!noVoiceNoted.has(m.lang)) { noVoiceNoted.add(m.lang); toast(t("voice.none")); }
   playNext();
 }
 
+// ================= loader: what happens while the lesson gets ready =========================
+const STAGES = [["connect", 2], ["data", 5], ["model", 12], ["speech", 60], ["voices", 66], ["memory", 78], ["greeting", 88]];
+const TIP_COUNT = 8;
+const ld = { shown: 0, target: 0, ceiling: 0, stage: null, started: 0, stageStarted: 0, timer: null, tipTimer: null, tipN: 0 };
+function showLoader() {
+  const list = $("#ldStages"); list.textContent = "";
+  for (const [id] of STAGES) list.append(h("li", { "data-stage": id }, h("i", {}, svgUse("i-check")), h("span", { text: t("stage." + id) })));
+  Object.assign(ld, { shown: 0, target: 0, ceiling: 4, stage: null, started: Date.now(), stageStarted: Date.now(), tipN: 0 });
+  $("#loader").classList.remove("gone");
+  setStage("connect", 2);
+  nextTip();
+  clearInterval(ld.timer); clearInterval(ld.tipTimer);
+  ld.timer = setInterval(tickLoader, 200);
+  ld.tipTimer = setInterval(nextTip, 5500);
+}
+function setStage(id, percent) {
+  const idx = STAGES.findIndex((x) => x[0] === id);
+  document.querySelectorAll("#ldStages li").forEach((li, i) => {
+    li.classList.toggle("done", i < idx);
+    li.classList.toggle("now", i === idx);
+  });
+  ld.stage = id; ld.stageStarted = Date.now();
+  ld.target = Math.max(ld.target, percent);
+  const next = STAGES[idx + 1];
+  ld.ceiling = (next ? next[1] : 99) - 1;
+}
+function paintLoader() { $("#ldPct").textContent = Math.floor(ld.shown) + "%"; $("#ldBar").style.width = ld.shown + "%"; }
+function tickLoader() {
+  // ease towards the stage start, then creep towards (never past) the next stage
+  if (ld.shown < ld.target) ld.shown += Math.max(0.6, (ld.target - ld.shown) * 0.25);
+  else if (ld.shown < ld.ceiling) ld.shown += (ld.ceiling - ld.shown) * 0.012;
+  ld.shown = Math.min(ld.shown, 100);
+  paintLoader();
+  const secs = Math.round((Date.now() - ld.started) / 1000);
+  const stageSecs = Math.round((Date.now() - ld.stageStarted) / 1000);
+  $("#ldTime").textContent = secs < 3 ? "" : (ld.stage === "model" && stageSecs > 8
+    ? t("loader.modelSeconds", { s: stageSecs }) : t("loader.seconds", { s: secs }));
+}
+function nextTip() {
+  const tip = $("#ldTip");
+  tip.classList.add("fade");
+  setTimeout(() => { tip.textContent = t("tip." + (ld.tipN++ % TIP_COUNT)); tip.classList.remove("fade"); }, 300);
+}
+function finishLoader() {
+  if ($("#loader").classList.contains("gone")) return;
+  ld.target = ld.ceiling = 100;
+  document.querySelectorAll("#ldStages li").forEach((li) => { li.classList.remove("now"); li.classList.add("done"); });
+  $("#ldTime").textContent = t("loader.done");
+  const step = () => {
+    if (ld.shown < 100) { ld.shown = Math.min(100, ld.shown + 8); paintLoader(); requestAnimationFrame(step); return; }
+    clearInterval(ld.timer); clearInterval(ld.tipTimer);
+    setTimeout(() => $("#loader").classList.add("gone"), 350);
+  };
+  step();
+}
+function hideLoaderNow() { clearInterval(ld.timer); clearInterval(ld.tipTimer); $("#loader").classList.add("gone"); }
+
+// ================= lesson memory indicator ======================================================
+function renderMemory(used) {
+  const pct = Math.round(Math.max(0, Math.min(1, used || 0)) * 100);
+  $("#memArc").setAttribute("stroke-dashoffset", String(47.12 * (1 - pct / 100)));
+  $("#memText").textContent = t("memory.short", { p: pct });
+  $("#memBtn").classList.toggle("high", pct >= 80);
+  $("#memBtn").setAttribute("aria-label", t("memory.label", { p: pct }));
+  lesson.memory = pct;
+}
+
 // ================= the lesson =============================================================
-const turn = { id: 0, busy: false, started: false, ended: true, dropped: -1, el: null, text: "", youEl: null };
+const turn = { id: 0, busy: false, started: false, ended: true, dropped: -1, el: null, text: "", youEl: null, question: false, chips: null };
 
 async function startLesson() {
   lesson.language = chosenLanguage(); lesson.level = chosenLevel(); lesson.explain = $("#explain").value;
@@ -860,16 +1149,18 @@ async function startLesson() {
     micOK = false;
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     actx.resume();
-    toast("Микрофон не открылся (" + (e.message || e.name) + "). Урок пойдёт текстом.", 6000);
+    toast(t("mic.failed", { reason: e.message || e.name }), 6000);
   }
   const info = langInfo(lesson.language);
   $("#lessonLang").textContent = info.native; $("#lessonLang").lang = info.bcp47;
   $("#lessonLevel").textContent = lesson.level;
   $("#thread").textContent = "";
+  renderMemory(0);
   document.body.dataset.screen = "lesson";
   closing = false;
   turn.busy = true; turn.started = false;
-  setMic("busy", "Загрузка…");
+  showLoader();
+  setMic("busy", t("stage.connect") + "…");
   connect();
 }
 
@@ -880,14 +1171,11 @@ function connect() {
     lesson.active = true;
     ws.send(JSON.stringify({
       type: "start", language: lesson.language, level: lesson.level, explain_language: lesson.explain,
-      settings: { speak: prefs.speak, speak_correction: prefs.speakCorrection, speak_explanation: prefs.speakExplanation },
+      settings: { speak: prefs.speak, speak_correction: prefs.speakCorrection, speak_explanation: prefs.speakExplanation, speed: prefs.speed },
     }));
   };
   ws.onmessage = (e) => onMessage(JSON.parse(e.data));
-  ws.onclose = () => {
-    lesson.active = false;
-    if (!closing) showCover("lost");
-  };
+  ws.onclose = () => { lesson.active = false; if (!closing) showCover("lost"); };
 }
 
 function maybeListen() {
@@ -901,7 +1189,7 @@ function maybeListen() {
 function interrupt() {
   if (turn.busy && turn.started) {
     turn.dropped = turn.id;
-    ws && ws.readyState === 1 && ws.send(JSON.stringify({ type: "interrupt" }));
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "interrupt" }));
     if (turn.el) { turn.el.classList.add("cut"); $(".caret", turn.el)?.remove(); }
   }
   stopSpeech();
@@ -909,15 +1197,20 @@ function interrupt() {
   maybeListen();
 }
 
-// ---- rendering a tutor reply: Correction / Explanation / conversation ----
-function renderTutor(el, text, live) {
+// ---- rendering a tutor reply: Correction / Explanation / conversation / New word ----
+function renderTutor(el, text, live, question) {
+  const keep = $(".msg-x", el), chips = $(".word-chips", el);
   el.textContent = "";
-  const lines = text.split("\n");
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+  for (const line of text.split("\n")) {
+    const nw = line.match(/^[\s*_#>-]*new word[\s*_]*:[\s*_]*(.+?)\s*[—–-]+\s*(.+?)[\s*_]*$/i);
+    if (nw) {
+      el.append(h("div", { class: "newword" }, t("chat.newWord") + " ", h("b", { text: nw[1], dir: "auto" }), h("span", { text: nw[2], dir: "auto" })));
+      continue;
+    }
     const m = line.match(/^[\s*_#>-]*(correction|explanation)[\s*_]*:[\s*_]*(.*)$/i);
+    if (m && question) continue;   // a question is never corrected
     if (m && m[1].toLowerCase() === "correction") {
-      el.append(h("div", { class: "fix" }, h("span", { class: "label", text: "Правильно" }),
+      el.append(h("div", { class: "fix" }, h("span", { class: "label", text: t("chat.correct") }),
         h("span", { class: "said", dir: "auto", text: m[2].replace(/[*_`]/g, "") })));
     } else if (m) {
       el.append(h("p", { class: "why", dir: "auto", text: m[2].replace(/[*_`]/g, "") }));
@@ -928,32 +1221,82 @@ function renderTutor(el, text, live) {
     }
   }
   if (live) (el.lastElementChild && el.lastElementChild.tagName === "P" ? el.lastElementChild : el).append(h("span", { class: "caret" }));
+  if (chips) el.append(chips);
+  if (keep) el.append(keep);
 }
 function scrollDown() { const c = $("#chat"); c.scrollTop = c.scrollHeight; }
 function addYou(text) {
   const el = h("div", { class: "m-you", dir: "auto", text });
   $("#thread").append(el); scrollDown(); return el;
 }
+function addDeleteButton(el, id) {   // the × that deletes one message
+  if (!id || $(".msg-x", el)) return;
+  el.dataset.id = id;
+  el.append(h("button", { class: "msg-x", type: "button", "aria-label": t("chat.deleteMessage"), title: t("chat.deleteMessage"),
+    onclick: () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "forget", id })); } }, svgUse("i-x")));
+}
+
+// The page never waits forever: if the server is silent for too long during a turn,
+// the lesson goes back to listening and says so (the model or recognition got stuck).
+let lastServerMessage = Date.now();
+const WATCHDOG_MS = 90000;
+setInterval(() => {
+  if (!lesson.active || !turn.busy || player.playing) return;
+  if (!$("#loader").classList.contains("gone")) return;          // first load can be long
+  if (Date.now() - lastServerMessage < WATCHDOG_MS) return;
+  lastServerMessage = Date.now();
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "interrupt" }));
+  turn.dropped = turn.id;
+  if (turn.el && !turn.text.trim()) turn.el.remove();
+  turn.el = null; turn.busy = false; turn.started = false; turn.ended = true;
+  toast(t("lesson.stuck"), 6000);
+  render(); maybeListen();
+}, 5000);
 
 function onMessage(m) {
+  lastServerMessage = Date.now();
   switch (m.type) {
-    case "status": setMic("busy", m.text); break;
-    case "ready": break;
-    case "heard": turn.youEl = addYou(m.text); setMic("busy", "Думаю…"); break;
+    case "status": break;
+    case "progress": setStage(m.stage, m.percent); setMic("busy", t("stage." + m.stage) + "…"); break;
+    case "ready": renderMemory(m.context); break;
+    case "heard": turn.youEl = addYou(m.text); setMic("busy", t("mic.busy")); break;
     case "turn_start":
-      turn.id = m.turn; turn.busy = true; turn.started = true; turn.ended = false; turn.text = "";
+      turn.id = m.turn; turn.busy = true; turn.started = true; turn.ended = false; turn.text = ""; turn.question = !!m.question;
       if (micMode !== "paused") micMode = "busy";
       turn.el = h("div", { class: "m-tutor" });
       $("#thread").append(turn.el);
-      render("Думаю…");
+      render(t("mic.busy"));
       break;
     case "chunk":
+      finishLoader();
       if (m.turn <= turn.dropped || !turn.el) break;
-      turn.text += m.text; renderTutor(turn.el, turn.text, true); scrollDown();
-      if (!player.playing) render("Репетитор отвечает…");
+      turn.text += m.text; renderTutor(turn.el, turn.text, true, turn.question); scrollDown();
+      if (!player.playing) render(t("mic.answering"));
       break;
     case "correction":
-      if (turn.youEl) turn.youEl.classList.add("fixed");
+      if (turn.youEl && !turn.question) turn.youEl.classList.add("fixed");
+      break;
+    case "saved":
+      if (turn.youEl) addDeleteButton(turn.youEl, m.student);
+      if (turn.el) addDeleteButton(turn.el, m.tutor);
+      renderMemory(m.context);
+      break;
+    case "words":
+      if (turn.el) {
+        const chips = h("div", { class: "word-chips" });
+        for (const w of m.added) chips.append(h("span", {}, t("chat.toWords") + " ", h("b", { text: w, dir: "auto" })));
+        for (const w of m.reviewed) chips.append(h("span", {}, t("chat.reviewed") + " ", h("b", { text: w, dir: "auto" })));
+        turn.chips = chips;
+      }
+      break;
+    case "forgotten":
+      document.querySelectorAll(`#thread [data-id="${m.id}"]`).forEach((el) => el.remove());
+      renderMemory(m.context);
+      toast(t("chat.deleted"), 2000);
+      break;
+    case "fresh":
+      $("#thread").append(h("div", { class: "divider", text: t("memory.freshDone") }));
+      renderMemory(m.context); scrollDown();
       break;
     case "speech":
       if (m.turn <= turn.dropped || !prefs.speak) break;
@@ -961,20 +1304,26 @@ function onMessage(m) {
       break;
     case "info": $("#thread").append(h("div", { class: "m-info", text: m.text })); scrollDown(); break;
     case "error":
+      hideLoaderNow();
+      if (m.fatal) { closing = true; showCover("busy-elsewhere"); break; }
       $("#thread").append(h("div", { class: "m-error", text: m.message })); scrollDown();
-      if (m.fatal) { closing = true; showCover("busy-elsewhere", m.message); }
       break;
     case "turn_end": {
+      finishLoader();
       turn.busy = false; turn.started = false; turn.ended = true;
       if (turn.el) {
         if (!turn.text.trim() && !turn.el.classList.contains("cut")) turn.el.remove();
         else {
-          renderTutor(turn.el, turn.text, false);
+          renderTutor(turn.el, turn.text, false, turn.question);
           if (m.interrupted) turn.el.classList.add("cut");
+          if (turn.chips) turn.el.insertBefore(turn.chips, $(".msg-x", turn.el));
         }
       }
-      turn.el = null; turn.youEl = null;
-      if (m.silent) { listen(); break; }
+      turn.el = null; turn.youEl = null; turn.chips = null;
+      if (m.silent) {
+        if (m.unclear) { toast(t("mic.unclear"), 3000); setMic(micMode, t("mic.unclear")); }
+        listen(); break;
+      }
       render(); maybeListen();
       break;
     }
@@ -986,13 +1335,13 @@ $("#typer").addEventListener("submit", (e) => {
   e.preventDefault();
   const input = $("#typed"), text = input.value.trim();
   if (!text || !lesson.active) return;
-  if (turn.busy) { toast("Подождите, репетитор ещё отвечает, или нажмите «Перебить»."); return; }
+  if (turn.busy) { toast(t("lesson.wait")); return; }
   stopSpeech();
   input.value = "";
   turn.youEl = addYou(text);
   turn.busy = true; turn.ended = false;
   if (micMode !== "paused") micMode = "busy";
-  render("Думаю…");
+  render(t("mic.busy"));
   ws.send(JSON.stringify({ type: "text", text }));
 });
 $("#cutBtn").addEventListener("click", interrupt);
@@ -1001,47 +1350,58 @@ $("#endBtn").addEventListener("click", () => {
   stopSpeech();
   ws.send(JSON.stringify({ type: "end" }));
 });
-
 function finishLesson() {
   closing = true; lesson.active = false; stopSpeech();
   micMode = "off";
   if (ws && ws.readyState <= 1) ws.close();
-  const said = $("#thread").querySelectorAll(".m-you").length;
-  showCover("done", said);
+  showCover("done", $("#thread").querySelectorAll(".m-you").length);
 }
 
-// ================= covers: lesson finished, connection lost, app turned off ================
+// ================= covers: lesson finished, connection lost, app off, restart, first run ====
 function showCover(kind, extra) {
   const c = $("#cover"); c.textContent = ""; c.hidden = false;
   const logo = svgUse("i-mark"); logo.setAttribute("class", "mark"); logo.setAttribute("style", "width:44px;height:44px");
   const card = h("div", { class: "card" }, logo);
   const toSetup = () => { c.hidden = true; document.body.dataset.screen = "setup"; $("#begin").disabled = false; checkHealth(); };
+  const row = (...b) => h("div", { class: "row" }, ...b);
   if (kind === "done") {
-    card.append(h("h2", { text: "Урок сохранён" }),
-      h("p", { text: extra ? `Вы сказали ${extra} ${plural(extra, "фразу", "фразы", "фраз")}. Короткие заметки об этом уроке появятся в истории при следующем запуске, и репетитор вспомнит их.` : "Заметки об уроке появятся в истории при следующем запуске." }),
-      h("div", { class: "row" },
-        h("button", { class: "btn btn-primary", text: "Новый урок", onclick: toSetup }),
-        h("button", { class: "btn", onclick: () => { c.hidden = true; openDrawer("progress"); document.body.dataset.screen = "setup"; $("#begin").disabled = false; } }, "Посмотреть прогресс"),
-        h("button", { class: "btn btn-danger", onclick: shutdownApp }, "Выключить приложение")));
+    card.append(h("h2", { text: t("cover.doneTitle") }),
+      h("p", { text: t("cover.doneText", { n: extra || 0 }) }),
+      row(h("button", { class: "btn btn-primary", text: t("cover.newLesson"), onclick: toSetup }),
+        h("button", { class: "btn", text: t("cover.seeProgress"), onclick: () => { toSetup(); openDrawer("progress"); } }),
+        h("button", { class: "btn btn-danger", text: t("cover.turnOff"), onclick: shutdownApp })));
   } else if (kind === "lost") {
-    card.append(h("h2", { text: "Связь с приложением потеряна" }),
-      h("p", { text: "Похоже, Offline Tutor был закрыт. Откройте его снова с рабочего стола или из списка программ, затем обновите эту страницу." }),
-      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Обновить страницу", onclick: () => location.reload() })));
+    card.append(h("h2", { text: t("cover.lostTitle") }), h("p", { text: t("cover.lostText") }),
+      row(h("button", { class: "btn btn-primary", text: t("cover.reload"), onclick: () => location.reload() })));
   } else if (kind === "busy-elsewhere") {
-    card.append(h("h2", { text: "Урок уже открыт" }), h("p", { text: extra }),
-      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Обновить страницу", onclick: () => location.reload() })));
+    card.append(h("h2", { text: t("cover.busyTitle") }), h("p", { text: t("cover.busyText") }),
+      row(h("button", { class: "btn btn-primary", text: t("cover.reload"), onclick: () => location.reload() })));
   } else if (kind === "off") {
-    card.append(h("h2", { text: "Offline Tutor выключен" }),
-      h("p", { text: "Все уроки сохранены. Чтобы позаниматься снова, откройте Offline Tutor с рабочего стола или из списка программ. Эту вкладку можно закрыть." }));
+    card.append(h("h2", { text: t("cover.offTitle") }), h("p", { text: t("cover.offText") }));
+  } else if (kind === "restart") {
+    card.append(h("h2", { text: t("cover.restartTitle") }), h("p", { text: t("cover.restartText") }));
+  } else if (kind === "ui") {
+    card.classList.add("wide");
+    let pick = guessUiLanguage();
+    const grid = h("div", { class: "ui-langs", role: "group" });
+    const go = h("button", { class: "btn btn-primary start-btn" });
+    const paint = async () => {
+      await loadUiLanguage(pick);
+      grid.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.code === pick)));
+      title.textContent = t("first.title"); text.textContent = t("first.text"); go.textContent = t("first.continue");
+    };
+    const title = h("h2"), text = h("p");
+    for (const code of UI_LANGS) {
+      const l = cfg.languages.find((x) => x.code === code);
+      grid.append(h("button", { type: "button", "data-code": code, lang: code, dir: code === "ar" ? "rtl" : "ltr",
+        text: l ? l.native : code, onclick: () => { pick = code; paint(); } }));
+    }
+    go.addEventListener("click", () => { prefs.ui = pick; savePrefs(); c.hidden = true; refreshAll(); });
+    card.append(title, text, grid, go);
+    paint();
   }
   c.append(card);
 }
-const plural = (n, one, few, many) => {
-  const d = n % 10, dd = n % 100;
-  if (d === 1 && dd !== 11) return one;
-  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return few;
-  return many;
-};
 
 async function shutdownApp() {
   closing = true; stopSpeech();
@@ -1051,13 +1411,14 @@ async function shutdownApp() {
   showCover("off");
 }
 
-// ================= drawer: progress, history, settings ======================================
+// ================= drawer =========================================================================
 let drawerKind = null;
 function openDrawer(kind) {
   drawerKind = kind;
   document.body.classList.add("drawer-open");
   $("#drawerBack").hidden = true;
-  ({ progress: showProgress, history: showHistory, settings: showSettings })[kind]();
+  ({ progress: showProgress, history: showHistory, settings: showSettings, words: showWords,
+     about: showAbout, memory: showMemory })[kind]();
   setTimeout(() => $("#drawerClose").focus(), 50);
 }
 function closeDrawer() { document.body.classList.remove("drawer-open"); drawerKind = null; }
@@ -1068,159 +1429,497 @@ function drawer(title, ...content) {
   $("#drawerTitle").textContent = title;
   const body = $("#drawerBody"); body.textContent = ""; body.append(...content.filter(Boolean)); body.scrollTop = 0;
 }
+const currentLanguage = () => (document.body.dataset.screen === "lesson" && lesson.language) ? lesson.language : chosenLanguage();
+const explainLanguage = () => (document.body.dataset.screen === "lesson" && lesson.explain) ? lesson.explain : $("#explain").value;
+function languageSelect(value, onchange, withAll) {
+  const pick = h("select", { class: "select", "aria-label": t("common.language") });
+  if (withAll) pick.append(h("option", { value: "", text: t("history.allLanguages") }));
+  for (const l of cfg.languages) pick.append(h("option", { value: l.name, text: optionLabel(l) }));
+  pick.value = value;
+  if (onchange) pick.addEventListener("change", () => onchange(pick.value));
+  return pick;
+}
+function seg(options, current, onpick, label) {
+  const wrap = h("div", { class: "seg", role: "group", "aria-label": label || "" });
+  for (const [value, text] of options) {
+    const b = h("button", { type: "button", "aria-pressed": String(value === current), text });
+    b.addEventListener("click", () => {
+      wrap.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      onpick(value);
+    });
+    wrap.append(b);
+  }
+  return wrap;
+}
+const setting = (title, note, control) => h("div", { class: "setting" },
+  h("div", { class: "txt" }, h("b", { text: title }), note ? h("span", { text: note }) : null), control);
+
+// ---- lesson memory ----
+function showMemory() {
+  const pct = lesson.memory || 0;
+  const freshBtn = h("button", { class: "btn btn-primary", type: "button", text: t("memory.fresh") });
+  freshBtn.addEventListener("click", () => {
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "fresh" }));
+    closeDrawer();
+  });
+  drawer(t("memory.title"),
+    h("div", { class: "lvl-big" }, h("strong", { text: pct + "%" }), h("span", { text: t("memory.used") })),
+    h("div", { class: "meter", style: "margin:0;max-width:none" }, h("i", { style: `width:${pct}%` })),
+    h("p", { class: "small", text: t("memory.explain") }),
+    h("section", {}, h("h3", { text: t("memory.freshTitle") }), h("p", { class: "small", text: t("memory.freshText") }),
+      h("div", { style: "margin-top:12px" }, freshBtn)),
+    h("p", { class: "small", text: t("memory.safe") }));
+}
+
+// ---- dictionary ----
+async function addWord(word, example) {
+  word = word.trim();
+  if (!word) return;
+  try {
+    const r = await (await fetch("/api/words", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language: currentLanguage(), word, example: example || "", explain_language: explainLanguage() }) })).json();
+    toast(r.added ? t("words.added", { w: word }) : t("words.exists", { w: word }));
+    if (drawerKind === "words") setTimeout(() => showWords(), r.added ? 2500 : 0);
+  } catch { toast(t("words.addFailed")); }
+}
+async function playClip(text, language) {
+  let d;
+  try { d = await (await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, language, speed: prefs.speed }) })).json(); } catch { return; }
+  if (d.audio) { new Audio("data:audio/wav;base64," + d.audio).play().catch(() => {}); return; }
+  const voice = browserVoice(d.lang);
+  if (voice) { const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = prefs.speed; speechSynthesis.speak(u); return; }
+  toast(t("voice.none"));
+}
+let wordFilter = "all";
+async function showWords(language) {
+  language = language || currentLanguage();
+  const pick = languageSelect(language, (v) => showWords(v));
+  let d;
+  try { d = await (await fetch("/api/words?language=" + encodeURIComponent(language))).json(); }
+  catch { drawer(t("nav.words"), pick, h("p", { class: "small", text: t("common.loadFailed") })); return; }
+  if (drawerKind !== "words") return;
+  const c = d.counts;
+  const input = h("input", { type: "text", placeholder: t("words.addPlaceholder"), "aria-label": t("words.addPlaceholder"), dir: "auto" });
+  const form = h("form", { class: "word-add" }, input, h("button", { class: "btn btn-primary", type: "submit" }, svgUse("i-plus"), t("words.add")));
+  form.addEventListener("submit", (e) => { e.preventDefault(); const v = input.value; input.value = ""; addWord(v); });
+  const filters = seg([["all", t("words.all")], ["new", t("status.new")], ["learning", t("status.learning")], ["learned", t("status.learned")]],
+    wordFilter, (v) => { wordFilter = v; showWords(language); });
+  const info = langInfo(language);
+  const words = d.words.filter((w) => wordFilter === "all" || w.status === wordFilter);
+  const list = words.length ? h("ul", { class: "words" }, ...words.map((w) => {
+    const del = h("button", { class: "btn btn-quiet", "aria-label": t("words.delete", { w: w.word }), title: t("common.delete") }, svgUse("i-trash"));
+    del.addEventListener("click", async () => { await fetch("/api/words/" + w.id, { method: "DELETE" }).catch(() => {}); showWords(language); });
+    const say = h("button", { class: "btn btn-quiet", "aria-label": t("words.say", { w: w.word }), title: t("words.sayShort") }, svgUse("i-speaker"));
+    say.addEventListener("click", () => playClip(w.word, language));
+    const hints = [];
+    if (w.source === "correction" && w.note) hints.push(t("words.saidInstead", { w: w.note }));
+    if (w.example && w.example !== w.word) hints.push(w.example);
+    return h("li", { class: "word-row" },
+      h("div", {}, h("span", { class: "w", dir: "auto", lang: info.bcp47, text: w.word }),
+        h("span", { class: "pill " + w.status, text: t("status." + w.status) })),
+      h("div", { class: "tools" }, say, del),
+      h("div", { class: "t" + (w.translation ? "" : " wait"), dir: "auto", text: w.translation || t("words.translating") }),
+      hints.length ? h("div", { class: "ex", dir: "auto", text: hints.join(" · ") }) : null);
+  })) : h("p", { class: "small", text: d.words.length ? t("words.emptyGroup") : t("words.empty") });
+  const stat = (n, label) => h("div", { class: "stat" }, h("b", { text: String(n) }), h("span", { text: label }));
+  drawer(t("nav.words"), pick,
+    h("div", { class: "word-stats" }, stat(c.due, t("words.due")), stat(c.new, t("status.new")),
+      stat(c.learning, t("status.learning")), stat(c.learned, t("status.learned"))),
+    h("p", { class: "small", text: t("words.howItWorks") }),
+    form, filters, list);
+}
+
+// select a word in the chat -> "add to dictionary"
+let pickBtn = null;
+function hidePick() { if (pickBtn) { pickBtn.remove(); pickBtn = null; } }
+document.addEventListener("mouseup", (e) => {
+  if (pickBtn && pickBtn.contains(e.target)) return;
+  setTimeout(() => {
+    hidePick();
+    const sel = window.getSelection();
+    const text = sel ? sel.toString().trim() : "";
+    if (!text || text.length > 60 || text.split(/\s+/).length > 4) return;
+    const node = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+    const msg = node && node.closest("#thread .m-tutor, #thread .m-you, .transcript .m-tutor, .transcript .s");
+    if (!msg) return;
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
+    const line = node.closest("p, .said, .m-you, .s") || msg;
+    const example = line.classList.contains("why") ? "" : line.textContent.trim().slice(0, 200);
+    pickBtn = h("button", { class: "pick", type: "button" }, svgUse("i-plus"), t("words.pick"));
+    pickBtn.style.left = (rect.left + rect.width / 2) + "px";
+    pickBtn.style.top = rect.top + "px";
+    pickBtn.addEventListener("click", () => { addWord(text.replace(/[.,!?;:«»"“”()¡¿。，！？]/g, ""), example); hidePick(); sel.removeAllRanges(); });
+    document.body.append(pickBtn);
+  }, 0);
+});
+document.addEventListener("scroll", hidePick, true);
+
+// ================= charts =======================================================================
+// One series per chart, one axis each (level and mistakes are never on a shared axis).
+function lineChart({ points, yMin, yMax, yTicks, yFormat, tip, label }) {
+  const W = 400, H = 170, L = 34, R = 14, T0 = 14, B = 26;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", label);
+  svg.setAttribute("direction", "ltr");
+  const el = (tag, attrs) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const x = (i) => points.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (points.length - 1);
+  const y = (v) => T0 + (1 - (v - yMin) / (yMax - yMin)) * (H - T0 - B);
+  for (const tk of yTicks) {
+    svg.append(el("line", { class: "grid", x1: L, x2: W - R, y1: y(tk), y2: y(tk) }));
+    const lab = el("text", { class: "axis", x: L - 8, y: y(tk) + 4, "text-anchor": "end" }); lab.textContent = yFormat(tk); svg.append(lab);
+  }
+  const step = Math.max(1, Math.ceil(points.length / 6));
+  points.forEach((p, i) => {
+    if (i % step && i !== points.length - 1) return;
+    const lab = el("text", { class: "axis", x: x(i), y: H - 6, "text-anchor": "middle" }); lab.textContent = shortDate(p.date); svg.append(lab);
+  });
+  const d = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+  if (points.length > 1) {
+    svg.append(el("path", { class: "area", d: d + `L${x(points.length - 1)},${y(yMin)}L${x(0)},${y(yMin)}Z` }));
+    svg.append(el("path", { class: "line", d }));
+  }
+  const wrap = h("div", { class: "chart", dir: "ltr" });
+  const tipEl = h("div", { class: "tooltip", hidden: true });
+  points.forEach((p, i) => {
+    const hit = el("circle", { class: "hit", cx: x(i), cy: y(p.v), r: 14 });
+    const dot = el("circle", { class: "dot", cx: x(i), cy: y(p.v), r: 4.5 });
+    const show = () => {
+      tipEl.textContent = tip(p); tipEl.hidden = false;
+      const k = svg.getBoundingClientRect().width / W;
+      tipEl.style.left = x(i) * k + "px"; tipEl.style.top = y(p.v) * k + "px";
+      dot.classList.add("on");
+    };
+    const hide = () => { tipEl.hidden = true; dot.classList.remove("on"); };
+    hit.addEventListener("mouseenter", show); hit.addEventListener("mouseleave", hide);
+    hit.addEventListener("touchstart", show, { passive: true });
+    svg.append(hit, dot);
+  });
+  const last = points[points.length - 1];
+  const lastLab = el("text", { class: "last", x: Math.min(x(points.length - 1) + 8, W - 2), y: y(last.v) - 10, "text-anchor": points.length > 1 ? "end" : "middle" });
+  lastLab.textContent = yFormat(last.v, true); svg.append(lastLab);
+  wrap.append(svg, tipEl);
+  return wrap;
+}
+function tableView(headers, rows) {
+  return h("details", { class: "table-view" }, h("summary", { text: t("progress.asTable") }),
+    h("table", {}, h("thead", {}, h("tr", {}, ...headers.map((x) => h("th", { text: x })))),
+      h("tbody", {}, ...rows.map((r) => h("tr", {}, ...r.map((x) => h("td", { text: String(x) })))))));
+}
+function wordsBar(c) {
+  const total = c.total || 0;
+  const parts = [["learned", "var(--felt)"], ["learning", "color-mix(in srgb, var(--felt) 55%, var(--surface))"],
+                 ["new", "color-mix(in srgb, var(--felt) 22%, var(--surface))"]];
+  const bar = h("div", { class: "stackbar", role: "img", "aria-label": parts.map(([k]) => `${t("status." + k)}: ${c[k]}`).join(", ") });
+  for (const [key, color] of parts) if (c[key]) bar.append(h("i", { style: `width:${c[key] / total * 100}%;background:${color}`, title: String(c[key]) }));
+  const legend = h("div", { class: "stack-legend" }, ...parts.map(([key, color]) =>
+    h("span", {}, h("i", { style: `background:${color}` }), h("b", { text: String(c[key]) }), " " + t("status." + key))));
+  return h("div", {}, bar, legend);
+}
 
 // ---- progress ----
 async function showProgress(language) {
-  language = language || (document.body.dataset.screen === "lesson" ? lesson.language : chosenLanguage());
-  const pick = h("select", { class: "select", "aria-label": "Язык" });
-  for (const l of cfg.languages) pick.append(h("option", { value: l.name, text: optionLabel(l) }));
-  pick.value = language;
-  pick.addEventListener("change", () => showProgress(pick.value));
-  drawer("Прогресс", pick, h("p", { class: "small", text: "Загрузка…" }));
+  language = language || currentLanguage();
+  const pick = languageSelect(language, (v) => showProgress(v));
+  drawer(t("nav.progress"), pick, h("p", { class: "small", text: t("common.loading") }));
   let d;
   try { d = await (await fetch("/api/progress?language=" + encodeURIComponent(language))).json(); }
-  catch { drawer("Прогресс", pick, h("p", { class: "small", text: "Не удалось получить данные. Приложение запущено?" })); return; }
+  catch { drawer(t("nav.progress"), pick, h("p", { class: "small", text: t("common.loadFailed") })); return; }
   if (drawerKind !== "progress") return;
   const parts = [pick];
   if (!d.ready) {
     parts.push(h("div", { class: "waiting" },
-      h("div", { class: "count", text: `${d.rated} из ${d.needed}` }),
+      h("div", { class: "count", text: t("progress.ratedOf", { n: d.rated, of: d.needed }) }),
       h("div", { class: "meter" }, h("i", { style: `width:${Math.min(100, d.rated / d.needed * 100)}%` })),
-      h("p", { class: "small", text: "Столько ваших ответов нужно оценить, чтобы показать уровень. Оценка идёт сама, пока вы разговариваете." })));
+      h("p", { class: "small", text: t("progress.notYet") })));
   } else {
-    const scale = h("div", { class: "scale" }, ...cfg.levels.map((_, i) => h("i", { class: i < Math.round(d.current) ? "on" : "" })));
-    const pin = h("span", { class: "pin", title: "В начале" });
+    const scale = h("div", { class: "scale", dir: "ltr" }, ...cfg.levels.map((_, i) => h("i", { class: i < Math.round(d.current) ? "on" : "" })));
+    const pin = h("span", { class: "pin", title: t("progress.atStart") });
     pin.style.left = `calc(${(Math.min(6, Math.max(1, d.baseline)) - 0.5) / 6 * 100}% - 1px)`;
     scale.append(pin);
-    const trend = d.trend === "up" ? "растёт" : d.trend === "down" ? "снизился" : "держится";
     parts.push(
       h("section", {},
         h("div", { class: "lvl-big" }, h("strong", { text: d.current_label }),
-          h("span", { text: `сейчас, ${d.current.toFixed(1)} из 6. Уровень ${trend}: ${d.change >= 0 ? "+" : ""}${d.change.toFixed(1)}` })),
+          h("span", { text: t("progress.now", { v: num(d.current), trend: t("trend." + d.trend.replace(/ /g, "_")),
+            change: (d.change >= 0 ? "+" : "") + num(d.change) }) })),
         scale,
-        h("div", { class: "scale-labels" }, ...cfg.levels.map((l) => h("span", { text: l }))),
+        h("div", { class: "scale-labels", dir: "ltr" }, ...cfg.levels.map((l) => h("span", { text: l }))),
         h("div", { class: "legend" },
-          h("span", {}, h("i", { style: "background:var(--felt)" }), `Последние ${d.window} ответов`),
-          h("span", {}, h("i", { style: "background:var(--amber)" }), `Первые ${d.window}: ${d.baseline_label}`))),
+          h("span", {}, h("i", { style: "background:var(--felt)" }), t("progress.lastN", { n: d.window })),
+          h("span", {}, h("i", { style: "background:var(--amber)" }), t("progress.firstN", { n: d.window, level: d.baseline_label })))),
       h("div", { class: "stat-row" },
         h("div", { class: "stat" }, h("b", { text: Math.round(d.mistakes_now * 100) + "%" }),
-          h("span", { text: `ответов с ошибкой сейчас (было ${Math.round(d.mistakes_before * 100)}%)` })),
-        h("div", { class: "stat" }, h("b", { text: String(d.rated) }), h("span", { text: "ответов оценено всего" }))),
-      h("section", {}, h("h3", { text: "По урокам" }),
-        h("div", { class: "bars" }, ...d.lessons.map((ls, i) => h("div", { class: "b", title: `${ls.answers} ответов` },
-          h("em", { text: ls.label }),
-          h("i", { style: `height:${Math.max(6, ls.level / 6 * 80)}px; animation-delay:${i * 60}ms` }),
-          h("span", { text: shortDate(ls.date) }))))),
-    );
+          h("span", { text: t("progress.mistakesNow", { before: Math.round(d.mistakes_before * 100) + "%" }) })),
+        h("div", { class: "stat" }, h("b", { text: String(d.rated) }), h("span", { text: t("progress.ratedTotal") }))));
+  }
+  if (d.series.length) {
+    const pts = d.series.map((x) => ({ ...x, v: x.level }));
+    parts.push(h("section", {}, h("h3", { text: t("progress.levelChart") }),
+      lineChart({ points: pts, yMin: 1, yMax: 6, yTicks: [1, 2, 3, 4, 5, 6], label: t("progress.levelChart"),
+        yFormat: (v, last) => last ? cfg.levels[Math.min(5, Math.max(0, Math.round(v) - 1))] : cfg.levels[v - 1],
+        tip: (x) => t("progress.levelTip", { date: shortDate(x.date), level: `${x.label} (${num(x.level)})`, n: x.answers }) })));
+    const mis = d.series.map((x) => ({ ...x, v: Math.round(x.mistakes * 100) }));
+    parts.push(h("section", {}, h("h3", { text: t("progress.mistakesChart") }),
+      lineChart({ points: mis, yMin: 0, yMax: 100, yTicks: [0, 50, 100], label: t("progress.mistakesChart"),
+        yFormat: (v) => v + "%", tip: (x) => t("progress.mistakesTip", { date: shortDate(x.date), p: x.v + "%" }) }),
+      tableView([t("progress.colDate"), t("progress.colLevel"), t("progress.colMistakes"), t("progress.colAnswers")],
+        d.series.map((x) => [shortDate(x.date), `${x.label} (${num(x.level)})`, Math.round(x.mistakes * 100) + "%", x.answers]))));
+  }
+  if (d.words && d.words.total) {
+    parts.push(h("section", {}, h("h3", { text: t("progress.words", { n: d.words.total }) }), wordsBar(d.words)));
   }
   if (d.mistakes.length) {
-    parts.push(h("section", {}, h("h3", { text: "Недавние ошибки" }),
+    parts.push(h("section", {}, h("h3", { text: t("progress.recentMistakes") }),
       h("ul", { class: "mistakes" }, ...d.mistakes.map((x) => h("li", { dir: "auto" },
         h("s", { text: x.original }), h("span", { class: "ok", text: x.corrected }))))));
   }
-  parts.push(h("p", { class: "small", text: "Уровень оценивает локальная модель по каждому вашему ответу. Это примерная оценка, а не официальный тест." }));
-  drawer("Прогресс", ...parts);
-}
-function shortDate(iso) {
-  const d = new Date(iso + (iso.length === 10 ? "T12:00:00" : ""));
-  return isNaN(d) ? iso : d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+  parts.push(h("p", { class: "small", text: t("progress.disclaimer") }));
+  drawer(t("nav.progress"), ...parts);
 }
 
 // ---- history ----
 async function showHistory() {
-  drawer("История уроков", h("p", { class: "small", text: "Загрузка…" }));
+  drawer(t("nav.history"), h("p", { class: "small", text: t("common.loading") }));
   let rows;
   try { rows = await (await fetch("/api/lessons")).json(); }
-  catch { drawer("История уроков", h("p", { class: "small", text: "Не удалось получить список уроков." })); return; }
+  catch { drawer(t("nav.history"), h("p", { class: "small", text: t("common.loadFailed") })); return; }
   if (drawerKind !== "history") return;
-  if (!rows.length) { drawer("История уроков", h("p", { class: "small", text: "Пока нет сохранённых уроков. Начните первый, и он появится здесь." })); return; }
-  drawer("История уроков", h("ul", { class: "lesson-list" }, ...rows.map((r) => {
+  const deleteLesson = (r, item) => {
+    item.after(confirmBox(t("history.deleteOne"), [
+      [t("history.deleteText"), "btn-danger", async () => { await fetch(`/api/lessons/${r.id}`, { method: "DELETE" }).catch(() => {}); showHistory(); }],
+      [t("history.deleteTextNotes"), "btn-danger", async () => { await fetch(`/api/lessons/${r.id}?notes=true`, { method: "DELETE" }).catch(() => {}); showHistory(); }],
+    ]));
+  };
+  const list = rows.length ? h("ul", { class: "lesson-list" }, ...rows.map((r) => {
     const info = langInfo(r.language);
-    return h("li", {}, h("button", { class: "lesson-item", onclick: () => showTranscript(r.id) },
+    const open = h("button", { class: "lesson-item", onclick: () => showTranscript(r.id) },
       h("span", { class: "top" }, h("b", { text: `${info.native}, ${r.level}`, lang: info.bcp47 }),
-        h("span", { text: new Date(r.started_at).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) })),
-      h("p", { text: r.summary || `${r.messages} ${plural(r.messages, "сообщение", "сообщения", "сообщений")}. Заметка появится при следующем запуске.` })));
-  })));
+        h("span", { text: new Date(r.started_at).toLocaleString(ui, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) })),
+      h("p", { text: r.summary || t("history.noNote", { n: r.messages }) }));
+    const li = h("li", { class: "lesson-item-wrap" }, open);
+    const del = h("button", { class: "btn btn-quiet", "aria-label": t("history.deleteLesson"), title: t("history.deleteLesson") }, svgUse("i-trash"));
+    del.addEventListener("click", () => deleteLesson(r, li));
+    li.append(del);
+    return li;
+  })) : h("p", { class: "small", text: t("history.empty") });
+
+  // clearing all conversations: progress and the dictionary always stay
+  let clearLang = "";
+  const clearBtn = h("button", { class: "btn btn-danger", type: "button", text: t("history.clear") });
+  const clearSection = h("section", {}, h("h3", { text: t("history.clearTitle") }),
+    h("p", { class: "small", text: t("history.clearText") }),
+    h("div", { class: "inline-field", style: "margin-top:10px" }, languageSelect("", (v) => { clearLang = v; }, true), clearBtn));
+  clearBtn.addEventListener("click", () => {
+    clearSection.append(confirmBox(t("history.clearConfirm"), [
+      [t("history.deleteText"), "btn-danger", async () => { await clearHistory(clearLang, false); }],
+      [t("history.deleteTextNotes"), "btn-danger", async () => { await clearHistory(clearLang, true); }],
+    ]));
+  });
+  drawer(t("nav.history"), list, rows.length ? clearSection : null);
+}
+async function clearHistory(language, notes) {
+  try {
+    const r = await (await fetch("/api/history/clear", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language, notes }) })).json();
+    toast(t("history.cleared", { n: r.deleted }));
+  } catch { toast(t("common.loadFailed")); }
+  showHistory();
 }
 async function showTranscript(id) {
   $("#drawerBack").hidden = false;
   $("#drawerBack").onclick = () => { $("#drawerBack").hidden = true; showHistory(); };
   let d;
-  try { d = await (await fetch("/api/lessons/" + id)).json(); } catch { toast("Не удалось открыть урок."); return; }
+  try { d = await (await fetch("/api/lessons/" + id)).json(); } catch { toast(t("common.loadFailed")); return; }
   const info = langInfo(d.language);
+  const rows = d.messages.map((x) => {
+    let body;
+    if (x.role === "user") body = h("div", { class: "s", dir: "auto", text: x.content });
+    else { body = h("div", { class: "m-tutor" }); renderTutor(body, x.content, false, false); }
+    const del = h("button", { class: "btn btn-quiet", "aria-label": t("chat.deleteMessage"), title: t("chat.deleteMessage") }, svgUse("i-x"));
+    const row = h("div", { class: "t-row" }, body, del);
+    del.addEventListener("click", async () => {
+      await fetch("/api/messages/" + x.id, { method: "DELETE" }).catch(() => {});
+      row.remove();
+      document.querySelectorAll(`#thread [data-id="${x.id}"]`).forEach((el) => el.remove());
+    });
+    return row;
+  });
   drawer(`${info.native}, ${d.level}`,
     d.summary ? h("p", { class: "small", text: d.summary }) : null,
-    h("div", { class: "transcript" }, ...d.messages.map((x) => {
-      if (x.role === "user") return h("div", { class: "s", dir: "auto", text: x.content });
-      const el = h("div", { class: "m-tutor" }); renderTutor(el, x.content, false); return el;
-    })));
+    rows.length ? h("div", { class: "transcript" }, ...rows) : h("p", { class: "small", text: t("history.emptyLesson") }));
 }
 
 // ---- settings ----
-function showSettings() {
+async function showSettings() {
+  let app = {};
+  try { app = await (await fetch("/api/app-settings")).json(); } catch {}
+  if (drawerKind !== "settings") return;
+  const saveApp = (changes) => fetch("/api/app-settings", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes) }).catch(() => {});
   const sw = (key, title, note, onchange) => {
     const input = h("input", { type: "checkbox", checked: !!prefs[key], "aria-label": title });
     input.addEventListener("change", () => { prefs[key] = input.checked; savePrefs(); onchange && onchange(); });
-    return h("div", { class: "setting" }, h("div", { class: "txt" }, h("b", { text: title }), note ? h("span", { text: note }) : null),
-      h("label", { class: "switch" }, input, h("i")));
+    return setting(title, note, h("label", { class: "switch" }, input, h("i")));
   };
-  const seg = (options, current, onpick) => {
-    const wrap = h("div", { class: "seg", role: "group" });
-    for (const [value, label] of options) {
-      const b = h("button", { type: "button", "aria-pressed": String(value === current), text: label });
-      b.addEventListener("click", () => {
-        wrap.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-        onpick(value);
-      });
-      wrap.append(b);
-    }
-    return wrap;
-  };
-  const range = h("input", { type: "range", min: "0.6", max: "2.5", step: "0.1", value: String(prefs.silence), "aria-label": "Пауза в конце фразы" });
-  const out = h("output", { text: prefs.silence.toFixed(1) + " с" });
-  range.addEventListener("input", () => { prefs.silence = +range.value; out.textContent = prefs.silence.toFixed(1) + " с"; savePrefs(); });
-  const sendVoice = () => ws && ws.readyState === 1 && ws.send(JSON.stringify({
-    type: "settings", speak: prefs.speak, speak_correction: prefs.speakCorrection, speak_explanation: prefs.speakExplanation }));
+  const range = h("input", { type: "range", min: "0.6", max: "2.5", step: "0.1", value: String(prefs.silence), "aria-label": t("settings.pause") });
+  const out = h("output", { text: t("common.seconds", { s: num(prefs.silence) }) });
+  range.addEventListener("input", () => { prefs.silence = +range.value; out.textContent = t("common.seconds", { s: num(prefs.silence) }); savePrefs(); });
 
-  drawer("Настройки",
-    h("section", {}, h("h3", { text: "Микрофон" }),
-      h("div", { class: "setting" }, h("div", { class: "txt" }, h("b", { text: "Как говорить" }),
-        h("span", { text: "Без рук: фраза отправляется сама после паузы. По нажатию: нажмите круг, скажите, нажмите ещё раз." })),
-        seg([[true, "Без рук"], [false, "По нажатию"]], prefs.handsFree, (v) => {
+  const value = h("input", { type: "number", min: "1", max: "3650", value: String(app.cleanup_value || 30), "aria-label": t("settings.cleanupValue") });
+  value.addEventListener("change", () => saveApp({ cleanup_value: +value.value }));
+  const cleanupMode = seg([["off", t("settings.cleanupOff")], ["lessons", t("settings.cleanupLessons")], ["days", t("settings.cleanupDays")]],
+    app.cleanup_mode || "off", (v) => { saveApp({ cleanup_mode: v, cleanup_value: +value.value }); value.disabled = v === "off"; });
+  value.disabled = (app.cleanup_mode || "off") === "off";
+
+  const uiPick = h("select", { class: "select", "aria-label": t("settings.uiLanguage"), style: "max-width:220px" });
+  for (const code of UI_LANGS) uiPick.append(h("option", { value: code, text: (cfg.languages.find((l) => l.code === code) || {}).native || code }));
+  uiPick.value = ui;
+  uiPick.addEventListener("change", async () => { prefs.ui = uiPick.value; savePrefs(); await refreshAll(); openDrawer("settings"); });
+
+  drawer(t("nav.settings"),
+    h("section", {}, h("h3", { text: t("settings.interface") }),
+      setting(t("settings.uiLanguage"), null, uiPick),
+      setting(t("settings.theme"), null, seg([["auto", t("settings.themeAuto")], ["light", t("settings.themeLight")], ["dark", t("settings.themeDark")]],
+        prefs.theme, (v) => { prefs.theme = v; savePrefs(); applyTheme(); readColors(); }))),
+    h("section", {}, h("h3", { text: t("settings.mic") }),
+      setting(t("settings.howToSpeak"), t("settings.howToSpeakNote"),
+        seg([[true, t("settings.handsFree")], [false, t("settings.pushToTalk")]], prefs.handsFree, (v) => {
           prefs.handsFree = v; savePrefs();
           if (lesson.active && !turn.busy && !player.playing && micMode !== "paused") listen();
         })),
-      h("div", { class: "setting" }, h("div", { class: "txt" }, h("b", { text: "Пауза в конце фразы" }),
-        h("span", { text: "Сколько тишины ждать перед отправкой. Если репетитор перебивает, увеличьте." })),
-        h("div", { class: "range" }, range, out))),
-    h("section", {}, h("h3", { text: "Голос репетитора" }),
-      sw("speak", "Читать ответы вслух", null, () => {
+      setting(t("settings.pause"), t("settings.pauseNote"), h("div", { class: "range" }, range, out))),
+    h("section", {}, h("h3", { text: t("settings.voice") }),
+      setting(t("settings.speed"), t("settings.speedNote"),
+        seg(cfg.speeds.map((v) => [v, fmtSpeed(v)]), prefs.speed, (v) => setSpeed(v), t("settings.speed"))),
+      sw("speak", t("settings.speak"), null, () => {
         if (!prefs.speak) { stopSpeech(); render(); maybeListen(); }
-        sendVoice();
+        sendVoiceSettings();
       }),
-      sw("speakCorrection", "Читать исправление", "Перед ним звучит «Правильно будет сказать».", sendVoice),
-      sw("speakExplanation", "Читать объяснение", null, sendVoice)),
-    h("section", {}, h("h3", { text: "Оформление" }),
-      h("div", { class: "setting" }, h("b", { text: "Тема" }),
-        seg([["auto", "Как в системе"], ["light", "Светлая"], ["dark", "Тёмная"]], prefs.theme, (v) => {
-          prefs.theme = v; savePrefs(); applyTheme(); readColors();
-        }))),
-    h("section", {}, h("h3", { text: "Приложение" }),
-      h("p", { class: "small", text: `Модель: ${cfg.model}. Всё работает на этом компьютере, интернет не нужен.` }),
-      h("div", { class: "setting" }, h("div", { class: "txt" }, h("b", { text: "Выключить Offline Tutor" }),
-        h("span", { text: "Останавливает приложение. Уроки сохранены." })),
-        h("button", { class: "btn btn-danger", onclick: shutdownApp }, svgUse("i-power"), "Выключить"))),
+      sw("speakCorrection", t("settings.speakCorrection"), t("settings.speakCorrectionNote"), sendVoiceSettings),
+      sw("speakExplanation", t("settings.speakExplanation"), null, sendVoiceSettings)),
+    h("section", {}, h("h3", { text: t("settings.history") }),
+      setting(t("settings.cleanup"), t("settings.cleanupNote"), h("div", { class: "inline-field" }, cleanupMode, value))),
+    h("section", {}, h("h3", { text: t("settings.app") }),
+      setting(t("settings.turnOff"), t("settings.turnOffNote"),
+        h("button", { class: "btn btn-danger", onclick: shutdownApp }, svgUse("i-power"), t("settings.turnOffButton")))),
   );
 }
 
+// ---- about and updates ----
+async function loadAbout() {
+  try { about = await (await fetch("/api/about")).json(); } catch { return; }
+  $("#versionText").textContent = "v" + about.version;
+  const u = about.update, available = (u.info && u.info.available) || u.state === "ready" || u.staged;
+  $("#versionChip").classList.toggle("has-update", !!available);
+  $("#versionChip").setAttribute("aria-label", t("about.title") + (available ? ". " + t("update.available", { v: (u.info && u.info.latest) || u.staged }) : ""));
+  const banner = $("#updateBanner");
+  banner.textContent = "";
+  banner.hidden = !available;
+  if (available) {
+    banner.className = "banner";
+    banner.append(h("span", { text: u.staged || u.state === "ready" ? t("update.readyBanner", { v: u.staged || "" }) : t("update.available", { v: u.info.latest }) }),
+      h("button", { class: "btn", type: "button", text: t("update.details"), onclick: () => openDrawer("about") }));
+  }
+}
+async function showAbout() {
+  await loadAbout();
+  if (!about || drawerKind !== "about") return;
+  const u = about.update;
+  const status = h("p", { class: "small" });
+  const actions = h("div", { class: "row", style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" });
+  const paint = () => {
+    actions.textContent = "";
+    const info = u.info;
+    if (u.state === "downloading") status.textContent = t("update.downloading");
+    else if (u.state === "ready" || u.staged) {
+      status.textContent = t("update.ready", { v: u.staged || (info && info.latest) || "" });
+      actions.append(h("button", { class: "btn btn-primary", type: "button", text: t("update.restart"), onclick: restartApp }));
+    } else if (u.state === "error") status.textContent = t("update.error") + " " + u.error;
+    else if (info && info.available) {
+      status.textContent = t("update.available", { v: info.latest });
+      actions.append(h("button", { class: "btn btn-primary", type: "button", text: t("update.install"), onclick: downloadUpdate }));
+    } else if (info) status.textContent = t("update.upToDate");
+    else status.textContent = t("update.notChecked");
+    actions.append(h("button", { class: "btn", type: "button", text: t("update.check"), onclick: checkUpdate }));
+  };
+  const notes = u.info && u.info.notes && u.info.notes.length
+    ? h("div", {}, ...u.info.notes.map((n) => h("div", {}, h("b", { text: n.version }), h("ul", { class: "notes" }, ...n.items.map((x) => h("li", { text: x }))))))
+    : null;
+  async function checkUpdate() {
+    status.textContent = t("update.checking"); actions.textContent = "";
+    try {
+      const r = await fetch("/api/update/check", { method: "POST" });
+      if (!r.ok) throw new Error();
+      u.info = await r.json(); u.state = "idle";
+    } catch { status.textContent = t("update.offline"); return; }
+    showAbout();
+  }
+  async function downloadUpdate() {
+    await fetch("/api/update/download", { method: "POST" }).catch(() => {});
+    u.state = "downloading"; paint();
+    const poll = setInterval(async () => {
+      try { Object.assign(u, await (await fetch("/api/update/status")).json()); } catch {}
+      if (u.state !== "downloading") { clearInterval(poll); paint(); loadAbout(); }
+    }, 1500);
+  }
+  paint();
+  const voices = about.languages.filter((l) => l.voice).length;
+  drawer(t("about.title"),
+    h("div", { class: "about-head" }, Object.assign(svgUse("i-mark"), {}), h("div", {}, h("b", { text: "Offline Tutor" }), h("span", { text: t("about.version", { v: about.version }) }))),
+    h("p", { class: "small", text: t("about.what") }),
+    h("section", {}, h("h3", { text: t("about.updates") }), status, notes, actions,
+      setting(t("about.mode"), t("about.modeNote"),
+        seg([["auto", t("about.modeAuto")], ["notify", t("about.modeNotify")], ["off", t("about.modeOff")]], about.settings.updates,
+          (v) => fetch("/api/app-settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ updates: v }) })))),
+    h("section", {}, h("h3", { text: t("about.details") }),
+      h("dl", { class: "kv" },
+        h("dt", { text: t("about.model") }), h("dd", { text: about.model }),
+        h("dt", { text: t("about.speech") }), h("dd", { text: "Whisper " + about.whisper }),
+        h("dt", { text: t("about.voices") }), h("dd", { text: t("about.voicesCount", { n: voices, of: about.languages.length }) }),
+        h("dt", { text: t("about.data") }), h("dd", { text: about.data_folder, dir: "ltr" }),
+        h("dt", { text: t("about.source") }), h("dd", {}, h("a", { href: about.repository, target: "_blank", rel: "noopener", text: about.repository.replace("https://", "") })))),
+    h("p", { class: "small", text: t("about.privacy") }));
+  $(".about-head svg").setAttribute("class", "mark");
+}
+async function restartApp() {
+  if (lesson.active) { toast(t("update.finishLesson")); return; }
+  closing = true;
+  try {
+    const r = await fetch("/api/restart", { method: "POST" });
+    if (!r.ok) { toast(t("update.finishLesson")); return; }
+  } catch {}
+  closeDrawer();
+  showCover("restart");
+  await new Promise((r) => setTimeout(r, 2500));
+  for (let i = 0; i < 120; i++) {
+    try { if ((await fetch("/api/config", { cache: "no-store" })).ok) { location.reload(); return; } } catch {}
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
 // ================= start ==================================================================
+async function refreshAll() {
+  await loadUiLanguage(prefs.ui || guessUiLanguage());
+  buildSetup();
+  renderSpeed();
+  render();
+  if (lesson.active) renderMemory((lesson.memory || 0) / 100);
+  checkHealth();
+  loadAbout();
+}
 (async function init() {
   try { cfg = await (await fetch("/api/config")).json(); }
-  catch { showCover("lost"); return; }
-  buildSetup();
-  checkHealth();
-  render();
+  catch { await loadUiLanguage(prefs.ui || guessUiLanguage()); showCover("lost"); return; }
+  if (!cfg.speeds.includes(prefs.speed)) prefs.speed = 1;
   if ("speechSynthesis" in window) speechSynthesis.getVoices();   // loads the list early
+  if (!prefs.ui) {
+    await loadUiLanguage(guessUiLanguage());
+    buildSetup(); renderSpeed();
+    showCover("ui");
+    return;
+  }
+  await refreshAll();
 })();
 </script>
 </body>

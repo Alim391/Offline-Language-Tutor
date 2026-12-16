@@ -13,7 +13,7 @@ def test_speak_calls_say_with_the_voice_and_text_on_stdin():
         tts.speak("Hola, ¿cómo estás?", "Spanish")
 
     args, kwargs = run.call_args
-    assert args[0] == ["say", "-v", "Mónica", "-f", "-"]
+    assert args[0] == ["say", "-v", "Mónica", "-r", "175", "-f", "-"]
     assert kwargs["input"] == "Hola, ¿cómo estás?"
 
 

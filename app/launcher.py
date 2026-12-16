@@ -114,13 +114,43 @@ def _log_to_file_without_console() -> None:
     sys.stdout = sys.stderr = stream
 
 
+def restart_detached() -> None:
+    """Start a new launcher that waits for this server to stop (used after an update)."""
+    args = [sys.executable, "-m", "app.launcher", "--restart"]
+    flags = {}
+    if sys.platform == "win32":
+        flags["creationflags"] = subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS
+    else:
+        flags["start_new_session"] = True
+    log_file = open(PROJECT_ROOT / "data" / "launcher.log", "a", encoding="utf-8")
+    subprocess.Popen(args, cwd=PROJECT_ROOT, stdout=log_file, stderr=log_file, **flags)
+
+
 def main() -> None:
     os.chdir(PROJECT_ROOT)
     _log_to_file_without_console()
-    if tutor_running(PORT):
+    restarting = "--restart" in sys.argv
+    if restarting:
+        # after "Restart" on the page: wait until the old server has let go of the port;
+        # the page reloads itself, so no new browser tab is opened
+        for _ in range(60):
+            if port_free(PORT):
+                break
+            time.sleep(0.25)
+    elif tutor_running(PORT):
         log("Already running, opening the page.")
         webbrowser.open(f"http://localhost:{PORT}/")
         return
+
+    # A downloaded update is put in place now, before the program is loaded.
+    from app.updater import apply_staged
+
+    try:
+        version = apply_staged(log)
+        if version:
+            log(f"Updated to {version}.")
+    except Exception as e:
+        log(f"Update failed, starting the current version: {e}")
 
     start_ollama()   # the page shows a clear message if this failed
 
@@ -129,7 +159,8 @@ def main() -> None:
     port = PORT if port_free(PORT) else pick_port(PORT + 1)
     url = f"http://localhost:{port}/"
     log(f"Offline Tutor: {url}")
-    threading.Thread(target=open_when_ready, args=(url,), daemon=True).start()
+    if not restarting:
+        threading.Thread(target=open_when_ready, args=(url,), daemon=True).start()
     create_server(port=port).run()
     log("Stopped.")
 

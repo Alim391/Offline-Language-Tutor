@@ -67,7 +67,7 @@ def test_speak_stream_picks_voice_language(capsys):
     assert speak_stream(chunks, tts, "Spanish", "russian") is tts
     assert tts.spoken[0] == ("Spanish", "¡Qué bien!")
     assert ("Spanish", "Ayer fui al mercado.") in tts.spoken
-    assert ("Russian", "Нужно «fui».") in tts.spoken
+    assert ("Russian", "Нужно") in tts.spoken and ("Spanish", "fui.") in tts.spoken
     assert tts.spoken[-1] == ("Spanish", "¿Y después qué hiciste?")
     assert "Correction:" in capsys.readouterr().out
 
@@ -105,8 +105,10 @@ def test_correction_first_then_question_with_intro():
     assert tts.spoken == [
         ("Russian", "Правильно будет сказать:"),
         ("Spanish", "Ayer fui al mercado."),
-        ("Russian", "«Ayer» — прошедшее время."),
-        ("Russian", "Нужно «fui»."),
+        ("Spanish", "Ayer"),                      # the quoted word in its own voice
+        ("Russian", "— прошедшее время."),
+        ("Russian", "Нужно"),
+        ("Spanish", "fui."),
         ("Spanish", "¡Qué bien!"),
         ("Spanish", "¿Qué compraste?"),
     ]
@@ -126,3 +128,19 @@ def test_unknown_explain_language_has_no_intro():
     tts = FakeTTS()
     speak_stream(["Correction: Hola.\nExplanation: x."], tts, "Spanish", "French", correction_intros=INTROS)
     assert tts.spoken[0] == ("Spanish", "Hola.")
+
+def test_new_word_line_is_shown_but_not_spoken(capsys):
+    tts = FakeTTS()
+    speak_stream(["Nice!\n\nNew word: hospital — больница"], tts, "English", "Russian")
+    assert tts.spoken == [("English", "Nice!")]
+    assert "New word: hospital" in capsys.readouterr().out
+
+
+def test_explanation_is_one_utterance_for_a_mixed_engine():
+    class MixedTTS(FakeTTS):
+        def speak_mixed(self, pieces):
+            self.spoken.append(("mixed", tuple(pieces)))
+
+    tts = MixedTTS()
+    speak_stream(["Correction: I went.\nExplanation: Нужно «went», а не «go»."], tts, "English", "Russian")
+    assert ("mixed", (("Нужно", "Russian"), ("went", "English"), (", а не", "Russian"), ("go.", "English"))) in tts.spoken

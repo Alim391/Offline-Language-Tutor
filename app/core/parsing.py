@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from dataclasses import dataclass
 
 
@@ -14,9 +15,9 @@ _CORRECTION_RE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 
-# "Explanation: ..." until the first blank line or the end of the reply.
+# "Explanation: ..." until the first blank line, a "New word:" line or the end of the reply.
 _EXPLANATION_RE = re.compile(
-    r"^[ \t]*\**Explanation\**[ \t]*:[ \t]*\**[ \t]*(.+?)(?=\n[ \t]*\n|\Z)",
+    r"^[ \t]*\**Explanation\**[ \t]*:[ \t]*\**[ \t]*(.+?)(?=\n[ \t]*\n|\n[ \t*_]*New word|\Z)",
     re.IGNORECASE | re.MULTILINE | re.DOTALL,
 )
 
@@ -33,8 +34,15 @@ def _clean(text: str) -> str:
 
 
 def _normalize(text: str) -> str:
-    """Lowercase and drop punctuation, to compare two sentences loosely."""
-    return re.sub(r"[^\w]+", " ", text.lower()).strip()
+    """Lowercase and drop punctuation, to compare two sentences loosely.
+
+    Vowel signs of Hindi/Bengali are combining marks, not "word" characters for
+    regex, so they are kept explicitly: «मेरा» and «मेरी» must stay different."""
+    kept = [
+        ch if ch.isalnum() or unicodedata.category(ch).startswith("M") else " "
+        for ch in text.lower()
+    ]
+    return " ".join("".join(kept).split())
 
 
 def parse_correction(reply: str, original: str) -> Correction | None:
@@ -67,9 +75,13 @@ _EXPLANATION_BLOCK_RE = re.compile(
 )
 
 
+_NEW_WORD_LINE_RE = re.compile(r"^[ \t*_]*New word[ \t*_]*:.*$", re.IGNORECASE | re.MULTILINE)
+
+
 def spoken_text(reply: str) -> str:
     """The part of the reply that should be read aloud (no corrections, no markdown)."""
-    text = _EXPLANATION_BLOCK_RE.sub("", reply)
+    text = _NEW_WORD_LINE_RE.sub("", reply)
+    text = _EXPLANATION_BLOCK_RE.sub("", text)
     text = _CORRECTION_LINE_RE.sub("", text)
     text = re.sub(r"[*_#`>]+", "", text)
     return " ".join(text.split())

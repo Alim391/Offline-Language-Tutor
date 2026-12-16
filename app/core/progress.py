@@ -29,14 +29,18 @@ PROGRESS_HINTS = (
     "evalúa mi", "evalua mi",
     # French
     "mon niveau", "quel niveau", "mes progrès", "mes progres",
-    # Persian
-    "سطح من", "سطحم", "پیشرفت من",
-    # Tajik
-    "сатҳи ман", "сатҳам", "пешрафти ман",
+    # Chinese
+    "我的水平", "什么水平", "我的进步",
+    # Hindi
+    "मेरा स्तर", "मेरा लेवल", "मेरी प्रगति",
     # Arabic
     "مستواي", "مستوايا", "تقدمي",
-    # Uzbek
-    "darajam", "mening darajam", "darajamni", "rivojlanishim",
+    # Bengali
+    "আমার স্তর", "আমার লেভেল", "আমার অগ্রগতি",
+    # Portuguese
+    "meu nível", "meu nivel", "qual nível", "meu progresso",
+    # Indonesian
+    "level saya", "tingkat saya", "kemajuan saya",
 )
 
 
@@ -139,12 +143,32 @@ def progress_note(
         "and encourage the student to keep practising."
     )
 
+def lesson_series(rows: list[tuple[int, str, int, bool]], limit: int = 20) -> list[dict]:
+    """Average level and share of answers with mistakes for each lesson (for the chart)."""
+    lessons: dict[int, dict] = {}
+    for session_id, date, level, mistake in rows:
+        item = lessons.setdefault(session_id, {"date": date, "levels": [], "mistakes": 0})
+        item["levels"].append(level)
+        item["mistakes"] += 1 if mistake else 0
+    out = []
+    for item in list(lessons.values())[-limit:]:
+        n = len(item["levels"])
+        avg = _mean(item["levels"])
+        out.append({"date": item["date"], "answers": n, "level": round(avg, 2),
+                    "label": level_label(avg), "mistakes": round(item["mistakes"] / n, 3)})
+    return out
+
+
 def progress_data(db: Database, language: str, mistakes_shown: int = 6) -> dict:
     """The same numbers as build_report(), as a dict for the web page."""
     rows = db.rated_answers(language)
     progress = compute_progress(rows)
+    from app.core.vocabulary import counts
+
     data: dict = {
         "language": language,
+        "series": lesson_series(rows),
+        "words": counts(db, language),
         "rated": len(rows),
         "needed": MIN_ANSWERS,
         "ready": progress is not None,
