@@ -27,6 +27,16 @@ PROGRESS_HINTS = (
     # Spanish
     "mi nivel", "qué nivel", "que nivel", "mi progreso", "cómo voy", "como voy",
     "evalúa mi", "evalua mi",
+    # French
+    "mon niveau", "quel niveau", "mes progrès", "mes progres",
+    # Persian
+    "سطح من", "سطحم", "پیشرفت من",
+    # Tajik
+    "сатҳи ман", "сатҳам", "пешрафти ман",
+    # Arabic
+    "مستواي", "مستوايا", "تقدمي",
+    # Uzbek
+    "darajam", "mening darajam", "darajamni", "rivojlanishim",
 )
 
 
@@ -128,3 +138,38 @@ def progress_note(
         "official test. Do not invent numbers or lessons. If there is too little data, say so "
         "and encourage the student to keep practising."
     )
+
+def progress_data(db: Database, language: str, mistakes_shown: int = 6) -> dict:
+    """The same numbers as build_report(), as a dict for the web page."""
+    rows = db.rated_answers(language)
+    progress = compute_progress(rows)
+    data: dict = {
+        "language": language,
+        "rated": len(rows),
+        "needed": MIN_ANSWERS,
+        "ready": progress is not None,
+        "mistakes": [
+            {"original": original, "corrected": corrected}
+            for original, corrected in db.recent_mistakes(language, mistakes_shown)
+        ],
+    }
+    if progress is None:
+        return data
+    data.update(
+        {
+            "window": progress.window,
+            "current": round(progress.current, 2),
+            "current_label": level_label(progress.current),
+            "baseline": round(progress.baseline, 2),
+            "baseline_label": level_label(progress.baseline),
+            "change": round(progress.change, 2),
+            "trend": _trend(progress.change),
+            "mistakes_before": round(progress.mistakes_before, 3),
+            "mistakes_now": round(progress.mistakes_now, 3),
+            "lessons": [
+                {"date": date, "answers": n, "level": round(avg, 2), "label": level_label(avg)}
+                for date, n, avg in progress.lessons
+            ],
+        }
+    )
+    return data

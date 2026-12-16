@@ -16,6 +16,10 @@ class BaseTTS(ABC):
     def speak(self, text: str, language: str) -> None:
         """Say the text aloud in the voice for `language`; return when finished."""
 
+    def can_speak(self, language: str) -> bool:
+        """False if there is no voice at all for this language (text is shown only)."""
+        return True
+
 
 class STTError(Exception):
     """Speech input failed (no microphone, no sound, model problem, ...)."""

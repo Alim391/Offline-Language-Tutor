@@ -1,4 +1,5 @@
 import subprocess
+import sys
 
 from app.speech.base import BaseTTS, TTSError
 
@@ -8,6 +9,9 @@ class MacSayTTS(BaseTTS):
 
     def __init__(self, voices: dict[str, str]) -> None:
         self.voices = voices
+
+    def can_speak(self, language: str) -> bool:
+        return sys.platform == "darwin" and language in self.voices
 
     def speak(self, text: str, language: str) -> None:
         voice = self.voices.get(language)

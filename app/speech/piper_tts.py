@@ -45,6 +45,11 @@ class PiperTTS(BaseTTS):
         self._voices[language] = voice
         return voice
 
+    def can_speak(self, language: str) -> bool:
+        if self._model_path(language) is not None:
+            return True
+        return self.fallback is not None and self.fallback.can_speak(language)
+
     def warm_up(self, languages: list[str]) -> None:
         """Load voices now, so the first sentence is not delayed."""
         for language in languages:

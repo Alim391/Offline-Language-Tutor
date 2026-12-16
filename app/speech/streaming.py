@@ -136,6 +136,17 @@ def speak_stream(
     intro = (correction_intros or {}).get(explain_language)
     last_part: str | None = None
 
+    silent: set[str] = set()
+
+    def say(text: str, lang: str) -> None:
+        if lang in silent:
+            return
+        if not tts.can_speak(lang):
+            silent.add(lang)
+            print(f"\n[no voice for {lang}: this part is shown as text only]")
+            return
+        speech.say(text, lang)
+
     def enqueue(pairs: list[tuple[str, str]]) -> None:
         nonlocal last_part
         if speech is None:
@@ -143,14 +154,14 @@ def speak_stream(
         for part, sentence in pairs:
             if part == "explanation":
                 if speak_explanation:
-                    speech.say(sentence, explain_language)
+                    say(sentence, explain_language)
             elif part == "correction":
                 if speak_correction:
                     if last_part != "correction" and intro:
-                        speech.say(intro, explain_language)
-                    speech.say(sentence, language)
+                        say(intro, explain_language)
+                    say(sentence, language)
             else:
-                speech.say(sentence, language)
+                say(sentence, language)
             last_part = part
 
     try:

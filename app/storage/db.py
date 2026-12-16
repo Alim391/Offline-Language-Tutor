@@ -150,6 +150,14 @@ class Database:
         ).fetchall()
         return rows[::-1]
 
+    def get_session(self, session_id: int) -> tuple[int, str, str, str, str, str | None] | None:
+        """(id, started_at, language, level, explain_language, summary) or None."""
+        return self.conn.execute(
+            "SELECT id, started_at, language, level, explain_language, summary "
+            "FROM sessions WHERE id = ?",
+            (session_id,),
+        ).fetchone()
+
     def list_sessions(self, limit: int) -> list[tuple[int, str, str, str, int, str | None]]:
         """Newest sessions: (id, started_at, language, level, message count, summary)."""
         return self.conn.execute(

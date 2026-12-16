@@ -6,23 +6,43 @@ I made it because I wanted to practice speaking every day without paying for a s
 
 ## What it does
 
-- Holds a simple conversation in the language you are learning (English, Spanish or Russian), at the CEFR level you pick (A1 to C2)
+- Holds a simple conversation in the language you are learning, at the CEFR level you pick (A1 to C2). Languages: English, Russian, Spanish, French, Persian (Farsi), Tajik, Arabic and Uzbek
 - When you make a real grammar or spelling mistake, it starts the reply with a correction and a short explanation in the language you choose, then continues the conversation
 - Remembers past lessons. At startup it summarizes previous sessions with the local model and adds the notes, recent mistakes and the end of the last lesson to the prompt, so it can pick up where you stopped
 - Quietly rates every answer on the CEFR scale in the background and shows progress over time (average level of the first answers vs the latest ones, and how the share of answers with mistakes changed). You can also just ask "what's my level?" in the chat
 - Saves everything to a local SQLite database
 
-## Three ways to run it
+## Install in one command
 
+macOS or Linux, in the Terminal:
+
+```
+curl -fsSL https://raw.githubusercontent.com/Alim391/Offline-Language-Tutor/main/install.sh | bash
+```
+
+Windows, in PowerShell:
+
+```
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Alim391/Offline-Language-Tutor/main/install.ps1 | iex"
+```
+
+The installer puts everything into `~/OfflineTutor` (`%LOCALAPPDATA%\OfflineTutor` on Windows): Python and the packages (through [uv](https://docs.astral.sh/uv/)), Ollama, a language model that fits the computer's memory (qwen2.5 14b with 16 GB or more, 7b with 12 GB, 3b with 8 GB), the Piper voices and the Whisper model. Then it adds an "Offline Tutor" shortcut (Applications and the desktop on a Mac, the desktop and the Start menu on Windows, the app menu on Linux) and opens the app. It needs internet and about 10 GB of space once; after that everything works offline.
+
+Running the installer again updates the program and keeps the lessons, models and voices. `TUTOR_MODEL=qwen2.5:7b` before the command picks the model by hand.
+
+The shortcut starts Ollama if needed, starts the local server and opens the page in the browser. The "Turn off" button in the settings stops it.
+
+## Ways to run it
+
+- The app (`python -m app.launcher`, or the shortcut): the web page described above
 - `chat.py`: text chat in the terminal, replies are spoken out loud
-- `voice.py`: voice mode in the terminal. By default it is hands-free: you talk, it stops recording after a pause and answers. Say "stop" (or "exit", "стоп", "пока") to quit, Ctrl+C to pause and type instead
-- `app/web/server.py`: a web page on localhost. The browser records the microphone, the server does the rest with the same code
+- `voice.py`: voice mode in the terminal. By default it is hands-free: you talk, it stops recording after a pause and answers. Say "stop" (or "стоп", "пока", "au revoir"...) to quit, Ctrl+C to pause and type instead
 
 ## Stack
 
 Python, Ollama (qwen2.5), faster-whisper, Piper TTS (macOS `say` as a fallback), sounddevice, FastAPI with WebSocket for the web version, SQLite, pytest.
 
-## Setup
+## Manual setup (for development)
 
 1. Install [Ollama](https://ollama.com) and pull the model (this step needs internet):
 
@@ -38,18 +58,15 @@ Python, Ollama (qwen2.5), faster-whisper, Piper TTS (macOS `say` as a fallback),
    python -m venv .venv
    source .venv/bin/activate
    pip install -r requirements.txt
-   pip install faster-whisper sounddevice fastapi uvicorn
    ```
 
-3. Download Piper voices into `models/piper/`. The file names the app expects are in `PIPER_VOICES` in `app/config.py`:
+3. Download the Piper voices and the Whisper model:
 
    ```
-   models/piper/en_US-lessac-medium.onnx
-   models/piper/es_ES-davefx-medium.onnx
-   models/piper/ru_RU-irina-medium.onnx
+   python -m app.setup_assets --skip-llm
    ```
 
-   Each `.onnx` needs its `.onnx.json` next to it. If a voice is missing, the app falls back to macOS `say`.
+   The voices go to `models/piper/` (the list is `LANGUAGES` in `app/config.py`). There is no Piper voice for Tajik, so Tajik lessons are text only. If a voice is missing, the terminal versions fall back to macOS `say` and the web page to the browser's own voice.
 
 The Whisper model (`small` by default) is downloaded automatically on the first run of the voice mode.
 
@@ -58,10 +75,13 @@ The Whisper model (`small` by default) is downloaded automatically on the first 
 ```
 python chat.py              # text
 python voice.py             # voice
-python -m app.web.server    # web, then open http://localhost:8000
+python -m app.launcher      # the app: starts everything and opens the page
+python -m app.web.server    # only the web server, then open http://localhost:8000
 ```
 
 The app asks for the language you are learning, your level and the language for explanations.
+
+To try the page without Ollama, run `TUTOR_FAKE_LLM=1 python -m app.web.server`: a canned tutor answers instead of the model.
 
 In the terminal versions:
 
@@ -71,18 +91,23 @@ In the terminal versions:
 
 ## Settings
 
-Everything is in `app/config.py`: the model and temperature, default language and level, the Whisper model size, `AUTO_LISTEN` (hands-free or push-to-talk), the pause length that ends a phrase, which TTS engine to use and whether to read corrections and explanations aloud.
+Everything is in `app/config.py`: the languages, the model and temperature, default language and level, the Whisper model size, `AUTO_LISTEN` (hands-free or push-to-talk), the pause length that ends a phrase, which TTS engine to use and whether to read corrections and explanations aloud. The installer writes the model chosen for this computer into `settings.local.json`, which overrides `app/config.py`. In the web app the microphone mode, the pause length, the voice and the theme are changed in Settings.
 
 ## Project structure
 
 ```
 app/
   core/      lesson logic, memory between sessions, background rating, progress
-  llm/       Ollama client
+  llm/       Ollama client and a canned tutor for testing
   speech/    recording, Whisper, Piper and macOS say, sentence-by-sentence speaking
   storage/   SQLite
   web/       FastAPI server and the page
   prompts.py system prompt and examples for the model
+  launcher.py      what the shortcut runs
+  setup_assets.py  downloads the model, voices and Whisper
+assets/      app icons
+install.sh   installer for macOS and Linux
+install.ps1  installer for Windows
 chat.py      text mode
 voice.py     voice mode
 tests/
@@ -97,5 +122,7 @@ pytest
 ## Notes
 
 - Tested on macOS. The `say` fallback only works on a Mac, on other systems you need the Piper voices.
+- Tajik and Uzbek are weak spots of both qwen2.5 and Whisper `small`: replies and recognition are noticeably worse than for English, Spanish or Russian.
+- The installer is not signed. On a Mac this does not matter because the app is created on the computer itself.
 - The web version runs one lesson at a time and listens only on 127.0.0.1.
 - With a 7B model corrections are sometimes wrong or missing. The 14B model is noticeably better but slower.

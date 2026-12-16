@@ -1,3 +1,5 @@
+from app.config import language_prompt_name
+
 START_MESSAGE = (
     "[System note: this is not a student message, do not correct it.] "
     "Begin the lesson: greet the student briefly and ask one simple question."
@@ -19,10 +21,32 @@ EXAMPLES = {
         {"role": "user", "content": "Вчера я купил красивый книга."},
         {"role": "assistant", "content": "Correction: Вчера я купил красивую книгу.\nExplanation: «Книга» is feminine, so after «купил» the noun and the adjective take the accusative: «красивую книгу».\n\nОтлично! О чём эта книга?"},
     ],
+    "French": [
+        {"role": "user", "content": "Hier je vais au cinéma avec mon frère."},
+        {"role": "assistant", "content": "Correction: Hier, je suis allé au cinéma avec mon frère.\nExplanation: «Hier» — прошедшее время, поэтому нужен passé composé: «je suis allé», а не «je vais».\n\nSuper ! Quel film avez-vous vu ?"},
+    ],
+    "Persian": [
+        {"role": "user", "content": "من دیروز به بازار می‌روم."},
+        {"role": "assistant", "content": "Correction: من دیروز به بازار رفتم.\nExplanation: «دیروز» значит «вчера», поэтому нужно прошедшее время: «رفتم», а не «می‌روم».\n\nخیلی خوب! از بازار چه خریدی؟"},
+    ],
+    "Tajik": [
+        {"role": "user", "content": "Ман дирӯз ба бозор меравам."},
+        {"role": "assistant", "content": "Correction: Ман дирӯз ба бозор рафтам.\nExplanation: «Дирӯз» значит «вчера», поэтому нужно прошедшее время: «рафтам», а не «меравам».\n\nОфарин! Аз бозор чӣ харидӣ?"},
+    ],
+    "Arabic": [
+        {"role": "user", "content": "أنا ذهبت إلى المدرسة غدًا."},
+        {"role": "assistant", "content": "Correction: سأذهب إلى المدرسة غدًا.\nExplanation: «غدًا» значит «завтра», поэтому нужно будущее время: «سأذهب», а не «ذهبت».\n\nرائع! ماذا ستدرس هناك؟"},
+    ],
+    "Uzbek": [
+        {"role": "user", "content": "Men kecha bozorga boraman."},
+        {"role": "assistant", "content": "Correction: Men kecha bozorga bordim.\nExplanation: «Kecha» значит «вчера», поэтому нужно прошедшее время: «bordim», а не «boraman».\n\nAjoyib! Bozordan nima sotib oldingiz?"},
+    ],
 }
 
 
 def build_system_prompt(language: str, level: str, explain_language: str) -> str:
+    language = language_prompt_name(language)
+    explain_language = language_prompt_name(explain_language)
     return f"""You are a friendly and patient {language} language tutor.
 
 Student level: {level} (CEFR). Explanations language: {explain_language}.

@@ -20,13 +20,12 @@ from app.llm.ollama_client import OllamaLLM
 from app.speech.factory import build_tts
 from app.speech.streaming import speak_stream
 from app.storage.db import Database
+from app.ui.console import ask_lesson_settings
 
 
 def main() -> None:
-    language = input("Language to learn (e.g. Spanish): ").strip().capitalize() or DEFAULT_LANGUAGE
-    level = input("Your level (A1-C2): ").strip() or DEFAULT_LEVEL
-    explain_language = (
-        input("Explanations language: ").strip().capitalize() or DEFAULT_EXPLAIN_LANGUAGE
+    language, level, explain_language = ask_lesson_settings(
+        DEFAULT_LANGUAGE, DEFAULT_LEVEL, DEFAULT_EXPLAIN_LANGUAGE
     )
 
     db = Database(DB_PATH)

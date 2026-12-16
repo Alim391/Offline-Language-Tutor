@@ -15,6 +15,7 @@ import threading
 import time
 from dataclasses import dataclass
 
+from app.config import language_prompt_name
 from app.llm.base import BaseLLM
 from app.storage.db import Database
 
@@ -128,7 +129,7 @@ class Evaluator:
         if job.context.strip():
             user = f"For context, the tutor had just said: {job.context.strip()}\n\n" + user
         messages = [
-            {"role": "system", "content": RATING_SYSTEM.format(language=job.language)},
+            {"role": "system", "content": RATING_SYSTEM.format(language=language_prompt_name(job.language))},
             {"role": "user", "content": user},
         ]
         answer = "".join(self.llm.stream(messages))

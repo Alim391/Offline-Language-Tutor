@@ -1,5 +1,3 @@
-import re
-
 from app.config import (
     MODEL,
     TEMPERATURE,
@@ -17,8 +15,8 @@ from app.config import (
     CONFIRM_TRANSCRIPT,
     AUTO_LISTEN,
     SILENCE_SECONDS,
-    VOICE_EXIT_PHRASES,
 )
+from app.core.commands import is_exit_phrase
 from app.core.evaluator import BACKFILL_LIMIT, Evaluator, wait_for_ratings
 from app.core.memory import format_history, prepare_memory
 from app.core.progress import build_report
@@ -31,13 +29,9 @@ from app.speech.factory import build_tts
 from app.speech.recorder import Recorder
 from app.speech.streaming import speak_stream
 from app.storage.db import Database
+from app.ui.console import ask_lesson_settings
 
 MAX_CONSECUTIVE_ERRORS = 3
-
-
-def normalize(text: str) -> str:
-    """Lowercase and drop punctuation, so 'Stop.' matches 'stop'."""
-    return re.sub(r"[^\w\s]", "", text.lower()).strip()
 
 
 def listen(recorder: Recorder, stt: BaseSTT, language: str) -> str:
@@ -62,10 +56,8 @@ def listen_auto(recorder: Recorder, stt: BaseSTT, language: str) -> str:
 
 
 def main() -> None:
-    language = input("Language to learn (e.g. Spanish): ").strip().capitalize() or DEFAULT_LANGUAGE
-    level = input("Your level (A1-C2): ").strip() or DEFAULT_LEVEL
-    explain_language = (
-        input("Explanations language: ").strip().capitalize() or DEFAULT_EXPLAIN_LANGUAGE
+    language, level, explain_language = ask_lesson_settings(
+        DEFAULT_LANGUAGE, DEFAULT_LEVEL, DEFAULT_EXPLAIN_LANGUAGE
     )
 
     stt = FasterWhisperSTT(WHISPER_MODEL, LANGUAGE_CODES)
@@ -99,7 +91,7 @@ def main() -> None:
 
     if AUTO_LISTEN:
         print(f"\nTutor is ready (model: {MODEL}). Hands-free mode: just talk.")
-        print("Say 'stop' to quit, or press Ctrl+C to pause and type.\n")
+        print("Say 'stop' (or 'стоп') to quit, or press Ctrl+C to pause and type.\n")
     else:
         print(f"\nTutor is ready (model: {MODEL}). Type /exit to quit.\n")
 
@@ -149,7 +141,7 @@ def main() -> None:
                 if not text:
                     continue  # noise or silence, keep listening quietly
                 print(f"You (heard): {text}")
-                if normalize(text) in VOICE_EXIT_PHRASES:
+                if is_exit_phrase(text):
                     print("Bye!")
                     break
         else:
