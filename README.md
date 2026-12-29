@@ -1,8 +1,14 @@
 # Offline Language Tutor
 
+[![Tests](https://github.com/Alim391/Offline-Language-Tutor/actions/workflows/tests.yml/badge.svg)](https://github.com/Alim391/Offline-Language-Tutor/actions/workflows/tests.yml)
+
 A speaking partner for practicing a foreign language that runs entirely on my own computer. It uses a local LLM through Ollama, Whisper for speech recognition and Piper for the voice, so after the models are downloaded it works without internet and nothing leaves the machine.
 
 I made it because I wanted to practice speaking every day without paying for a service and without sending my voice anywhere.
+
+![Demo of a lesson](docs/demo.gif)
+
+*Demo mode with prepared replies; in a real lesson a local model answers.*
 
 ## What it does
 
@@ -143,3 +149,7 @@ pytest
 - The installer is not signed. On a Mac this does not matter because the app is created on the computer itself.
 - The web version runs one lesson at a time and listens only on 127.0.0.1.
 - With a 7B model corrections are sometimes wrong or missing. The 14B model is noticeably better but slower.
+
+## License
+
+[MIT](LICENSE)
