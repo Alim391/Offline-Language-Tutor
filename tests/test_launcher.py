@@ -88,7 +88,9 @@ def test_shortcut_starts_the_app_and_does_not_come_back_when_deleted(installed):
     subprocess.run(run, cwd=installed.root, env=installed.env, check=True)   # replacing is fine
     if sys.platform == "darwin":
         link = installed.home / "Desktop" / "Offline Tutor.app"
-        command, cwd = [str(link / "Contents" / "MacOS" / "OfflineTutor")], None
+        # the desktop has a link to the app, and the link is deleted below while bash starts
+        assert link.is_symlink()
+        command, cwd = [str(link.resolve() / "Contents" / "MacOS" / "OfflineTutor")], None
     else:
         link = installed.home / "Desktop" / "offline-tutor.desktop"
         lines = dict(x.split("=", 1) for x in link.read_text(encoding="utf-8").splitlines() if "=" in x)
@@ -96,7 +98,8 @@ def test_shortcut_starts_the_app_and_does_not_come_back_when_deleted(installed):
         command, cwd = ["sh", "-c", lines["Exec"]], lines["Path"]
     p = subprocess.Popen(command, cwd=cwd, env=installed.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     link.unlink()
-    assert wait(lambda: is_up(installed.url))
+    log = installed.root / "data" / "launcher.log"
+    assert wait(lambda: is_up(installed.url)), log.read_text() if log.exists() else "no log"
     assert not link.is_symlink() and not link.exists()
     httpx.post(installed.url + "/api/shutdown")
     p.wait(timeout=30)
