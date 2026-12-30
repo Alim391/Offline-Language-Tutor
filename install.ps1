@@ -1,7 +1,8 @@
 # Offline Tutor: installation in one command (Windows 10/11).
 #
-#   powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Alim391/Offline-Language-Tutor/main/install.ps1 | iex"
+#   powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Alim391/Offline-Language-Tutor/main/install.ps1 | iex"; if ($?) { exit }
 #
+# The window closes at the end if everything went well; leave out the last part to keep it open.
 # Running it again updates the program and keeps your lessons, models and voices.
 # Options (environment variables, set before running):
 #   $env:TUTOR_HOME   where to install (default: %LOCALAPPDATA%\OfflineTutor)
@@ -91,25 +92,20 @@ function Install-OfflineTutor {
     if ($env:TUTOR_MODEL) { $assetArgs += @("--model", $env:TUTOR_MODEL) }
     & $py @assetArgs
     if ($LASTEXITCODE -ne 0) {
+        $global:TutorNeedsAttention = $true
         Info "Не всё скачалось. Запустите установщик ещё раз, уже скачанное повторно не загружается."
     }
 
     # ---- 6. shortcuts ----------------------------------------------------------------
     Step "6/6 Ярлыки"
     New-Item -ItemType Directory -Path (Join-Path $InstallDir "data") -Force | Out-Null
-    $shell = New-Object -ComObject WScript.Shell
-    $startMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
-    $desktop = [Environment]::GetFolderPath("Desktop")
-    foreach ($folder in @($desktop, $startMenu)) {
-        $link = $shell.CreateShortcut((Join-Path $folder "Offline Tutor.lnk"))
-        $link.TargetPath = $pyw
-        $link.Arguments = "-m app.launcher"
-        $link.WorkingDirectory = $InstallDir
-        $link.IconLocation = Join-Path $InstallDir "assets\icon.ico"
-        $link.Description = "Разговорная практика иностранного языка без интернета"
-        $link.Save()
+    & $py -m app.shortcut
+    if ($LASTEXITCODE -eq 0) {
+        Info "Ярлык Offline Tutor на рабочем столе и в меню Пуск."
+    } else {
+        $global:TutorNeedsAttention = $true
+        Info "Ярлык создать не удалось. Он появится при следующем запуске приложения."
     }
-    Info "Ярлык Offline Tutor на рабочем столе и в меню Пуск."
 
     Step "Готово!"
     Info "Открыть: ярлык Offline Tutor на рабочем столе."
@@ -117,10 +113,15 @@ function Install-OfflineTutor {
     Start-Process -FilePath $pyw -ArgumentList "-m app.launcher" -WorkingDirectory $InstallDir
 }
 
+$global:TutorNeedsAttention = $false
 try {
     Install-OfflineTutor
 } catch {
+    $global:TutorNeedsAttention = $true
     Write-Host ""
     Write-Host "Ошибка: $($_.Exception.Message)" -ForegroundColor Red
     Write-Host "Запустите установщик ещё раз. Если ошибка повторится, сообщите о ней на GitHub."
 }
+# Started as in the command above: the exit code tells the window whether it may close.
+# (Never exit when the script was pasted into an open window: that would hide the messages.)
+if ($global:TutorNeedsAttention -and ([Environment]::GetCommandLineArgs() -join " ") -match "install\.ps1") { exit 1 }

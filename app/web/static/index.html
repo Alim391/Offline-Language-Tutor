@@ -1404,7 +1404,7 @@ function showCover(kind, extra) {
 }
 
 async function shutdownApp() {
-  closing = true; stopSpeech();
+  closing = turnedOff = true; stopSpeech();
   if (ws && ws.readyState <= 1) ws.close();
   closeDrawer();
   try { await fetch("/api/shutdown", { method: "POST" }); } catch {}
@@ -1889,6 +1889,7 @@ async function restartApp() {
     const r = await fetch("/api/restart", { method: "POST" });
     if (!r.ok) { toast(t("update.finishLesson")); return; }
   } catch {}
+  turnedOff = true;
   closeDrawer();
   showCover("restart");
   await new Promise((r) => setTimeout(r, 2500));
@@ -1896,6 +1897,18 @@ async function restartApp() {
     try { if ((await fetch("/api/config", { cache: "no-store" })).ok) { location.reload(); return; } } catch {}
     await new Promise((r) => setTimeout(r, 1000));
   }
+}
+
+// ================= presence: the server stops by itself when no page is open ===============
+let presenceFails = 0, turnedOff = false;
+function keepPresence() {
+  const p = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/presence");
+  p.onopen = () => { presenceFails = 0; };
+  p.onclose = () => {
+    if (turnedOff) return;   // by the button, or restarting
+    if (++presenceFails > 4 && !lesson.active) { if ($("#cover").hidden) showCover("off"); return; }
+    setTimeout(keepPresence, 2000);
+  };
 }
 
 // ================= start ==================================================================
@@ -1911,6 +1924,7 @@ async function refreshAll() {
 (async function init() {
   try { cfg = await (await fetch("/api/config")).json(); }
   catch { await loadUiLanguage(prefs.ui || guessUiLanguage()); showCover("lost"); return; }
+  keepPresence();
   if (!cfg.speeds.includes(prefs.speed)) prefs.speed = 1;
   if ("speechSynthesis" in window) speechSynthesis.getVoices();   // loads the list early
   if (!prefs.ui) {
