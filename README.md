@@ -40,18 +40,20 @@ curl -fsSL https://raw.githubusercontent.com/Alim391/Offline-Language-Tutor/main
 Windows, in PowerShell:
 
 ```
-powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Alim391/Offline-Language-Tutor/main/install.ps1 | iex"
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Alim391/Offline-Language-Tutor/main/install.ps1 | iex"; if ($?) { exit }
 ```
 
-The installer puts everything into `~/OfflineTutor` (`%LOCALAPPDATA%\OfflineTutor` on Windows): Python and the packages (through [uv](https://docs.astral.sh/uv/)), Ollama, a language model that fits the computer's memory (qwen2.5 14b with 16 GB or more, 7b with 12 GB, 3b with 8 GB), the Piper voices and the Whisper model. Then it adds an "Offline Tutor" shortcut (Applications and the desktop on a Mac, the desktop and the Start menu on Windows, the app menu on Linux) and opens the app. It needs internet and about 10 GB of space once; after that everything works offline.
+The installer puts everything into `~/OfflineTutor` (`%LOCALAPPDATA%\OfflineTutor` on Windows): Python and the packages (through [uv](https://docs.astral.sh/uv/)), Ollama, a language model that fits the computer's memory (qwen2.5 14b with 16 GB or more, 7b with 12 GB, 3b with 8 GB), the Piper voices and the Whisper model. Then it adds an "Offline Tutor" shortcut (Applications and the desktop on a Mac, the desktop and the Start menu on Windows, the desktop and the app menu on Linux), opens the app and closes the terminal window (on a Mac in the Terminal app, if the window has no other tabs). If something went wrong, the window stays open so you can read the message. It needs internet and about 10 GB of space once; after that everything works offline.
 
 Running the installer again updates the program and keeps the lessons, models and voices. `TUTOR_MODEL=qwen2.5:7b` before the command picks the model by hand.
 
-The shortcut starts Ollama if needed, starts the local server and opens the page in the browser. The "Turn off" button in the settings stops it.
+The shortcut starts Ollama if needed, starts the local server and opens the page in the browser. The server runs in the background, with no terminal window. It stops by itself 5 minutes after the last page is closed, or at once with the "Turn off" button in the settings.
+
+If you delete the shortcut, it does not come back by itself. To get it again, run `.venv/bin/python -m app.shortcut` in the program folder (`.venv\Scripts\python -m app.shortcut` on Windows).
 
 ## Ways to run it
 
-- The app (`python -m app.launcher`, or the shortcut): the web page described above
+- The app (`python -m app.launcher`, or the shortcut): the web page described above. Started from a terminal, it goes to the background and closes the window; `--keep-terminal` leaves the window open, `--foreground` keeps the server and its log in the terminal
 - `chat.py`: text chat in the terminal, replies are spoken out loud
 - `voice.py`: voice mode in the terminal. By default it is hands-free: you talk, it stops recording after a pause and answers. Say "stop" (or "стоп", "пока", "au revoir"...) to quit, Ctrl+C to pause and type instead
 

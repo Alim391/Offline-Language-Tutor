@@ -20,3 +20,32 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libportaudio2
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
+
+  launcher:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q -rs tests/test_launcher.py
+      - name: Shortcut on the real desktop
+        run: python -m app.shortcut
+      - name: Installer script syntax
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $errors = $null
+          $text = Get-Content -Raw -Encoding UTF8 install.ps1
+          [System.Management.Automation.Language.Parser]::ParseInput($text, [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors; exit 1 }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Offline Tutor.lnk"))) { throw "no shortcut" }

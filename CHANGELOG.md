@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 — 2026-12-30
+
+- The shortcut appears on the desktop by itself: during installation or at the first start (now on Linux too)
+- The terminal window closes by itself after installation and after a start from the terminal; the app works in the background
+- The app stops by itself 5 minutes after its last page is closed
+
 ## 1.1.0 — 2026-12-17
 
 - Ten most spoken languages: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Indonesian

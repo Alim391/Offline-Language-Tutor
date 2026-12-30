@@ -404,7 +404,12 @@ async def lifespan(_app: FastAPI):
     # Start loading the model right away, while the student is still choosing a language.
     threading.Thread(target=warm_up_model, daemon=True).start()
     threading.Thread(target=_auto_update_check, daemon=True).start()
+    watcher = None
+    if getattr(_app.state, "stop_when_closed", False):
+        watcher = asyncio.create_task(stop_when_closed(_app.state.server))
     yield
+    if watcher is not None:
+        watcher.cancel()
 
 
 app = FastAPI(lifespan=lifespan)
@@ -789,6 +794,47 @@ async def shutdown(request: Request) -> dict:
     return {"ok": True}
 
 
+# ---- stopping when nobody uses the app -------------------------------------------------
+
+IDLE_SECONDS = float(os.environ.get("TUTOR_IDLE_SECONDS", "300"))
+_presence = {"pages": 0, "seen": False}
+
+
+@app.middleware("http")
+async def _note_request(request: Request, call_next):
+    _presence["seen"] = True
+    return await call_next(request)
+
+
+@app.websocket("/ws/presence")
+async def presence_socket(ws: WebSocket) -> None:
+    """Every open page keeps this connection. A connection and not a timer: browsers slow
+    down or freeze the timers of hidden tabs, but keep their connections."""
+    await ws.accept()
+    _presence["pages"] += 1
+    try:
+        while (await ws.receive())["type"] != "websocket.disconnect":
+            pass
+    finally:
+        _presence["pages"] -= 1
+        _presence["seen"] = True   # the countdown starts when the page is closed
+
+
+async def stop_when_closed(server, limit: float = IDLE_SECONDS) -> None:
+    """Stop the server when no page has been open for `limit` seconds."""
+    tick = min(5.0, limit / 4)
+    idle = 0.0
+    while not server.should_exit:
+        await asyncio.sleep(tick)
+        busy = _presence["pages"] > 0 or _state["active"] or _update["state"] == "downloading"
+        # Ticks are counted, not the clock: time while the computer sleeps does not count.
+        idle = 0.0 if busy or _presence["seen"] else idle + tick
+        _presence["seen"] = False
+        if idle >= limit:
+            print("No page is open, stopping.")
+            server.should_exit = True
+
+
 # ---- WebSocket: the lesson ------------------------------------------------------------
 
 
@@ -866,13 +912,14 @@ async def lesson_socket(ws: WebSocket) -> None:
         await loop.run_in_executor(executor, lesson.close)
 
 
-def create_server(host: str = HOST, port: int = PORT):
+def create_server(host: str = HOST, port: int = PORT, stop_when_closed: bool = False):
     import uvicorn
 
     server = uvicorn.Server(
         uvicorn.Config(app, host=host, port=port, log_level="warning", timeout_graceful_shutdown=3)
     )
     app.state.server = server
+    app.state.stop_when_closed = stop_when_closed
     return server
 
 

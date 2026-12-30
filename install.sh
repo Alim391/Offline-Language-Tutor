@@ -8,6 +8,7 @@
 #   TUTOR_HOME=~/somewhere   where to install (default: ~/OfflineTutor)
 #   TUTOR_MODEL=qwen2.5:7b   which model to use (default: chosen by the computer's memory)
 #   TUTOR_BRANCH=main        which branch of the repository to install
+#   TUTOR_KEEP_TERMINAL=1    do not close the Terminal window at the end (macOS)
 #   TUTOR_SOURCE=/path       install from a local folder instead of GitHub (for testing)
 set -euo pipefail
 
@@ -80,8 +81,9 @@ fi
 
 # ---- 5. models and voices ------------------------------------------------------------
 bold "5/6 Модель, голоса и распознавание речи"
+COMPLETE=1   # 0: something needs attention, so the window stays open
 PYTHONUTF8=1 .venv/bin/python -m app.setup_assets ${TUTOR_MODEL:+--model "$TUTOR_MODEL"} \
-  || info "Не всё скачалось. Запустите установщик ещё раз, уже скачанное повторно не загружается."
+  || { COMPLETE=0; info "Не всё скачалось. Запустите установщик ещё раз, уже скачанное повторно не загружается."; }
 
 # ---- 6. the shortcut -----------------------------------------------------------------
 bold "6/6 Ярлык"
@@ -92,57 +94,23 @@ cd "$INSTALL_DIR" && exec ./.venv/bin/python -m app.launcher "\$@"
 EOF
 chmod +x "$HOME/.local/bin/offline-tutor"
 
-if [ "$OS" = "Darwin" ]; then
-  APP="$HOME/Applications/Offline Tutor.app"
-  rm -rf "$APP"
-  mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-  cat > "$APP/Contents/MacOS/OfflineTutor" <<EOF
-#!/bin/bash
-export PATH="/usr/local/bin:/opt/homebrew/bin:\$PATH"
-cd "$INSTALL_DIR" && exec ./.venv/bin/python -m app.launcher >> data/launcher.log 2>&1
-EOF
-  chmod +x "$APP/Contents/MacOS/OfflineTutor"
-  cat > "$APP/Contents/Info.plist" <<'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleName</key><string>Offline Tutor</string>
-  <key>CFBundleDisplayName</key><string>Offline Tutor</string>
-  <key>CFBundleIdentifier</key><string>io.github.alim391.offlinetutor</string>
-  <key>CFBundleExecutable</key><string>OfflineTutor</string>
-  <key>CFBundleIconFile</key><string>AppIcon</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>LSUIElement</key><true/>
-</dict>
-</plist>
-EOF
-  if [ -f assets/AppIcon.icns ]; then cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"; fi
-  ln -sfn "$APP" "$HOME/Desktop/Offline Tutor.app" 2>/dev/null || true
-  info "Приложение: ~/Applications/Offline Tutor.app и ярлык на рабочем столе."
+if .venv/bin/python -m app.shortcut; then
+  info "Ярлык Offline Tutor на рабочем столе и в списке программ."
 else
-  DESKTOP_FILE="$HOME/.local/share/applications/offline-tutor.desktop"
-  mkdir -p "$(dirname "$DESKTOP_FILE")"
-  cat > "$DESKTOP_FILE" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Offline Tutor
-Comment=Разговорная практика иностранного языка без интернета
-Exec=$HOME/.local/bin/offline-tutor
-Path=$INSTALL_DIR
-Icon=$INSTALL_DIR/assets/icon.svg
-Terminal=false
-Categories=Education;Languages;
-EOF
-  info "Приложение появилось в меню программ: Offline Tutor."
+  COMPLETE=0
+  info "Ярлык создать не удалось. Приложение можно открыть командой offline-tutor."
 fi
 
 bold "Готово!"
 echo "  Открыть: ярлык Offline Tutor, или команда offline-tutor в терминале."
 echo "  Сейчас открою приложение в браузере…"
-if [ "$OS" = "Darwin" ]; then
+if [ "$OS" = "Darwin" ] && [ -d "$HOME/Applications/Offline Tutor.app" ]; then
   open "$HOME/Applications/Offline Tutor.app"
 else
   nohup "$HOME/.local/bin/offline-tutor" > "$INSTALL_DIR/data/launcher.log" 2>&1 &
+fi
+
+# macOS Terminal: close this window. The app no longer needs it.
+if [ "$COMPLETE" = 1 ] && [ -z "${TUTOR_KEEP_TERMINAL:-}" ]; then
+  .venv/bin/python -m app.launcher --close-terminal || true
 fi
